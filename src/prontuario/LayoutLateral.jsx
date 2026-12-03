@@ -1,11 +1,11 @@
 // ═══════════════════════════════════════════════════════════
-// PROTÓTIPO — barra do paciente e lista lateral do prontuário
+// Barra do paciente e lista lateral do prontuário
 //
 // As regras (grupos, contagem, texto da alergia) estão em
 // `layout-lateral.js`, que é puro e testado. Aqui é só desenho.
 // ═══════════════════════════════════════════════════════════
 
-import { gruposDoProntuario, textoDaAlergia, LAYOUTS } from "./layout-lateral.js";
+import { gruposDoProntuario, textoDaAlergia } from "./layout-lateral.js";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const TONS = {
@@ -83,14 +83,13 @@ export function NavLateral({ aba, onAba, contagens, pendencias }) {
           {g.itens.map(it => {
             const ativo = aba === it.chave;
             return (
-              <button key={it.chave} type="button" disabled={it.planejado} onClick={() => onAba(it.chave)}
-                title={it.planejado ? `Ainda não existe: ${it.nota}` : undefined}
+              <button key={it.chave} type="button" onClick={() => onAba(it.chave)}
                 aria-current={ativo ? "page" : undefined}
                 style={{ display: "flex", width: "100%", alignItems: "center", gap: 6, textAlign: "left",
-                         background: ativo ? "var(--bg-2)" : "transparent", color: it.planejado ? cor.mut : ativo ? "var(--text)" : cor.txt3,
+                         background: ativo ? "var(--bg-2)" : "transparent", color: ativo ? "var(--text)" : cor.txt3,
                          border: "none", borderLeft: `3px solid ${ativo ? "var(--accent, #2dd4bf)" : "transparent"}`,
                          borderRadius: 6, padding: "7px 10px", fontSize: 12.5, fontWeight: ativo ? 700 : 600,
-                         cursor: it.planejado ? "not-allowed" : "pointer", opacity: it.planejado ? 0.55 : 1 }}>
+                         cursor: "pointer" }}>
                 <span style={{ flex: 1 }}>{it.rotulo}</span>
                 {it.pendente > 0 && <span style={{ color: "#f43f5e", fontWeight: 800 }}>{it.pendente}!</span>}
                 {it.contagem != null && it.pendente === 0 && <span style={{ color: cor.mut, fontSize: 11.5 }}>{it.contagem}</span>}
@@ -100,19 +99,5 @@ export function NavLateral({ aba, onAba, contagens, pendencias }) {
         </div>
       ))}
     </nav>
-  );
-}
-
-/** A chave que liga e desliga o protótipo. Diz o que é, para ninguém achar que é definitivo. */
-export function ChaveDeLayout({ layout, onTrocar }) {
-  const lateral = layout === LAYOUTS.LATERAL;
-  return (
-    <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
-      <button type="button" onClick={() => onTrocar(lateral ? LAYOUTS.ABAS : LAYOUTS.LATERAL)}
-        style={{ background: "transparent", border: `1px dashed ${cor.borda}`, borderRadius: 6, color: cor.txt3,
-                 padding: "5px 10px", fontSize: 11.5, fontWeight: 600, cursor: "pointer" }}>
-        {lateral ? "Voltar ao layout de abas" : "Ver layout novo (protótipo)"}
-      </button>
-    </div>
   );
 }

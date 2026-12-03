@@ -1,50 +1,32 @@
 import { describe, it, expect } from "vitest";
-import { lerLayout, gravarLayout, gruposDoProntuario, textoDaAlergia, LAYOUTS } from "./layout-lateral.js";
-
-const memoria = () => { const m = new Map(); return { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) }; };
-
-describe("a preferência de layout", () => {
-  it("o padrão continua sendo o de abas", () => {
-    expect(lerLayout(memoria())).toBe(LAYOUTS.ABAS);
-  });
-
-  it("guarda e lê a escolha da pessoa", () => {
-    const m = memoria();
-    gravarLayout(LAYOUTS.LATERAL, m);
-    expect(lerLayout(m)).toBe(LAYOUTS.LATERAL);
-  });
-
-  it("🔴 armazenamento bloqueado não derruba a tela — vale o padrão", () => {
-    const quebrado = { getItem: () => { throw new Error("bloqueado"); }, setItem: () => { throw new Error("bloqueado"); } };
-    expect(lerLayout(quebrado)).toBe(LAYOUTS.ABAS);
-    expect(() => gravarLayout(LAYOUTS.LATERAL, quebrado)).not.toThrow();
-    expect(lerLayout(undefined)).toBe(LAYOUTS.ABAS);
-  });
-
-  it("valor estranho guardado vira o padrão", () => {
-    const m = memoria(); m.setItem("valentrax.prontuario.layout", "qualquer");
-    expect(lerLayout(m)).toBe(LAYOUTS.ABAS);
-  });
-});
+import { gruposDoProntuario, textoDaAlergia } from "./layout-lateral.js";
 
 describe("os itens do prontuário", () => {
   const todos = g => g.flatMap(x => x.itens);
 
-  it("todo item que existe hoje no layout de abas está na lista", () => {
-    const chaves = todos(gruposDoProntuario()).filter(i => !i.planejado).map(i => i.chave);
-    expect(chaves.sort()).toEqual(["admissao", "alta", "escalas", "prescricao", "reconciliacao", "sae", "sinais", "timeline", "visao"]);
+  it("todo item da lista abre uma tela que existe", () => {
+    const chaves = todos(gruposDoProntuario()).map(i => i.chave);
+    expect(chaves.sort()).toEqual(["admissao", "alta", "escalas", "exames", "prescricao", "reconciliacao", "sae", "sinais", "timeline", "visao"]);
   });
 
-  it("🔴 os planejados aparecem desabilitados, com o motivo", () => {
-    const planejados = todos(gruposDoProntuario()).filter(i => i.planejado);
-    expect(planejados.map(i => i.chave)).toEqual(["exames", "diagnosticos", "dispositivos", "balanco"]);
-    for (const p of planejados) expect(p.nota).toBeTruthy();
+  it("🔴 nenhum item 'planejado' na tela: produto vendido não promete o que não abre", () => {
+    for (const g of gruposDoProntuario()) {
+      expect(g.planejado).toBeUndefined();
+      for (const i of g.itens) expect(Object.keys(i).sort()).toEqual(["chave", "contagem", "pendente", "rotulo"]);
+    }
+  });
+
+  it("exames fica junto dos sinais vitais, onde o plantão procura resultado", () => {
+    const grupo = gruposDoProntuario().find(g => g.itens.some(i => i.chave === "exames"));
+    const ch = grupo.itens.map(i => i.chave);
+    expect(ch.indexOf("exames")).toBe(ch.indexOf("sinais") + 1);
   });
 
   it("🔴 contagem desconhecida não vira zero", () => {
     const itens = todos(gruposDoProntuario({ contagens: { sinais: 0 } }));
     expect(itens.find(i => i.chave === "sinais").contagem).toBe(0);
     expect(itens.find(i => i.chave === "timeline").contagem).toBeNull();
+    expect(itens.find(i => i.chave === "exames").contagem).toBeNull();
   });
 
   it("pendência aparece só quando há", () => {

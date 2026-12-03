@@ -42,8 +42,8 @@ import Escalas from "./Escalas.jsx";
 import SAE from "./SAE.jsx";
 import { idadeEmAnos } from "./contexto-internado.js";
 import { comoExibir } from "../pacientes/identidade.js";
-import { BarraDoPaciente, NavLateral, ChaveDeLayout } from "./LayoutLateral.jsx";
-import { LAYOUTS, lerLayout, gravarLayout } from "./layout-lateral.js";
+import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
+import { AbaExames } from "../sadt/AbaExames.jsx";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", sup2: "var(--surface-2)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const cartao = { background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
@@ -60,11 +60,12 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
   const [aba, setAba] = useState("visao");
   const [erro, setErro] = useState("");
   const [prescrevendo, setPrescrevendo] = useState(false);
-  // Protótipo da lista lateral (auditoria × Tasy, 03/12/2026). Hook AQUI em
-  // cima, antes dos returns de carregando/erro: foi um hook depois de return
-  // que derrubou o PS no mesmo dia.
-  const [layout, setLayout] = useState(lerLayout);
-  const trocarLayout = l => { gravarLayout(l); setLayout(l); };
+  // Quantos exames o episódio tem: quem sabe é a AbaExames, que lê os
+  // pedidos. `null` até ela contar — "não sei" não é zero. Hook AQUI em cima,
+  // antes dos returns de carregando/erro: foi um hook depois de return que
+  // derrubou o PS em 03/12/2026.
+  const [nExames, setNExames] = useState(null);
+  const [examesOcupado, setExamesOcupado] = useState(false);
 
   const recarregar = useCallback(async () => {
     setCarregando(true);
@@ -125,18 +126,6 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
     momento: "admissao",
   }), { usoDomiciliarLevantado: situacaoUsoDomiciliar(d.medicamentosUso).estado !== "sem_registro" });
 
-  const abas = [
-    ["visao", "Visão geral"],
-    ["admissao", `Admissão (${d.anamneses?.length || 0})`],
-    ["prescricao", `Prescrição (${itens.length})`],
-    ["reconciliacao", `Reconciliação${recAdmissao.pendentes ? ` (${recAdmissao.pendentes}!)` : ""}`],
-    ["sinais", `Sinais vitais (${serie.length})`],
-    ["escalas", `Escalas${d.escalas?.length ? ` (${d.escalas.length})` : ""}`],
-    ["sae", `SAE${d.saeDiagnosticos?.length ? ` (${d.saeDiagnosticos.length})` : ""}`],
-    ["timeline", "Linha do tempo"],
-    ["alta", "Alta"],
-  ];
-
   const conteudo = (
     <>
         {aba === "visao"      && <Visao d={d} ep={ep} itens={itens} alertas={alertas} ultimo={ultimo} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
@@ -160,6 +149,11 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
             onPronto={recarregar} />
         )}
         {aba === "sinais"     && <Sinais serie={serie} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
+        {aba === "exames"     && (
+          <AbaExames sb={sb} currentUser={currentUser} busy={examesOcupado} setBusy={setExamesOcupado}
+            paciente={{ prontuario: ep.prontuario, iniciais: comoExibir(d.paciente) || ep.iniciais }}
+            episodioId={ep.id} psAtendimentoId={ep.ps_atendimento_id} onContou={setNExames} />
+        )}
         {aba === "escalas"    && <Escalas sb={sb} episodio={ep} escalas={d.escalas} lpp={d.lpp} faixas={d.faixasEscalas} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
         {aba === "sae"        && <SAE sb={sb} episodio={ep} saeCatalogo={d.saeCatalogo} saeHistorico={d.saeHistorico} saeDiagnosticos={d.saeDiagnosticos} saePrescricoes={d.saePrescricoes} saePrescricaoItens={d.saePrescricaoItens} saeChecagem={d.saeChecagem} escalas={d.escalas} lpp={d.lpp} sinais={d.sinais} evolucoes={d.evolucoes} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
         {aba === "timeline"   && <Timeline d={d} />}
@@ -181,54 +175,17 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
 
   const contagens = {
     admissao: d.anamneses?.length || 0, prescricao: itens.length, sinais: serie.length,
-    escalas: d.escalas?.length || 0, sae: d.saeDiagnosticos?.length || 0,
+    escalas: d.escalas?.length || 0, sae: d.saeDiagnosticos?.length || 0, exames: nExames,
   };
   const pendencias = { reconciliacao: recAdmissao.pendentes || 0 };
 
-  if (layout === LAYOUTS.LATERAL) {
-    return (
-      <div>
-        <ChaveDeLayout layout={layout} onTrocar={trocarLayout} />
-        <BarraDoPaciente ep={ep} iniciais={comoExibir(d.paciente) || ep.iniciais} idade={idadeEmAnos(d.paciente)} dias={dias} alergia={alergia} news={news}
-          reconciliacaoPendente={recAdmissao.pendentes || 0} />
-        {news && news.nivel !== "normal" && (
-          <div style={{ ...cartao, background: news.nivel === "alto" ? "#f43f5e18" : "#d9770618", borderLeft: `4px solid ${news.nivel === "alto" ? "#f43f5e" : "#d97706"}` }}>
-            <strong style={{ fontSize: 13, color: news.nivel === "alto" ? "#f43f5e" : "#d97706" }}>{news.conduta}</strong>
-          </div>
-        )}
-        <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
-          <NavLateral aba={aba} onAba={setAba} contagens={contagens} pendencias={pendencias} />
-          <div style={{ flex: 1, minWidth: 0 }}>{conteudo}</div>
-        </div>
-      </div>
-    );
-  }
-
+  // A barra fica fixa e a alergia vai nela: quem prescreve lá embaixo não
+  // depende de ter rolado até o topo. O antigo cartão de alergia (e o
+  // cabeçalho do episódio) foram absorvidos pela barra.
   return (
     <div>
-      <ChaveDeLayout layout={layout} onTrocar={trocarLayout} />
-      {/* CABEÇALHO DO EPISÓDIO */}
-      <div style={{ ...cartao, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-        <div>
-          <div style={{ fontSize: 14.5, fontWeight: 800 }}>
-            Internado — leito {ep.leito || "?"}{ep.setor ? ` · ${ep.setor}` : ""}
-          </div>
-          <div style={{ fontSize: 12, color: cor.txt3 }}>
-            {dias != null && `${dias} dia(s) de internação`}
-            {ep.cid_principal && ` · CID ${ep.cid_principal}`}
-            {ep.motivo_internacao && ` · ${ep.motivo_internacao}`}
-          </div>
-        </div>
-        {news && (
-          <div style={{ marginLeft: "auto", textAlign: "right" }}>
-            <div style={{ fontSize: 10.5, color: cor.mut, textTransform: "uppercase", letterSpacing: ".06em" }}>Alerta precoce (NEWS)</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: news.nivel === "alto" ? "#f43f5e" : news.nivel === "medio" ? "#d97706" : "#34d399" }}>
-              {news.score}
-            </div>
-          </div>
-        )}
-      </div>
-
+      <BarraDoPaciente ep={ep} iniciais={comoExibir(d.paciente) || ep.iniciais} idade={idadeEmAnos(d.paciente)} dias={dias} alergia={alergia} news={news}
+        reconciliacaoPendente={recAdmissao.pendentes || 0} />
       {news && news.nivel !== "normal" && (
         <div style={{ ...cartao, background: news.nivel === "alto" ? "#f43f5e18" : "#d9770618", borderLeft: `4px solid ${news.nivel === "alto" ? "#f43f5e" : "#d97706"}` }}>
           <strong style={{ fontSize: 13, color: news.nivel === "alto" ? "#f43f5e" : "#d97706" }}>{news.conduta}</strong>
@@ -237,19 +194,10 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
           </div>
         </div>
       )}
-
-      <AvisoAlergia alergia={alergia} />
-
-      <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-        {abas.map(([k, t]) => (
-          <button key={k} onClick={() => setAba(k)}
-            style={{ background: aba === k ? "var(--bg-2)" : "transparent", color: aba === k ? "var(--text)" : cor.mut,
-                     border: `1px solid ${aba === k ? cor.borda : "transparent"}`, borderRadius: 7, padding: "7px 14px",
-                     fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>{t}</button>
-        ))}
+      <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+        <NavLateral aba={aba} onAba={setAba} contagens={contagens} pendencias={pendencias} />
+        <div style={{ flex: 1, minWidth: 0 }}>{conteudo}</div>
       </div>
-
-      {conteudo}
     </div>
   );
 }
@@ -268,30 +216,6 @@ function decisoesAssinadas(d, momento) {
     if (c) mapa[c] = { decisao: it.decisao, justificativa: it.justificativa };
   }
   return mapa;
-}
-
-// ── ALERGIA ─────────────────────────────────────────────────
-function AvisoAlergia({ alergia }) {
-  if (alergia.estado === "com_alergia") return (
-    <div style={{ ...cartao, background: "#f43f5e18", borderLeft: "4px solid #f43f5e" }}>
-      <div style={{ ...rotulo, color: "#f43f5e", marginBottom: 8 }}>⚠ Alergias</div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {alergia.itens.map(a => (
-          <span key={a.chave} title={a.manifestacao || ""} style={{ background: "#f43f5e22", border: "1px solid #f43f5e66", borderRadius: 99, padding: "3px 11px", fontSize: 12.5, fontWeight: 700 }}>
-            {a.rotulo}{a.gravidade ? ` (${a.gravidade})` : ""}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-  if (alergia.estado === "nenhuma") return (
-    <div style={{ ...cartao, background: "#34d39912", padding: "9px 16px", fontSize: 12.5, color: "#34d399", fontWeight: 600 }}>✓ Paciente nega alergias conhecidas</div>
-  );
-  return (
-    <div style={{ ...cartao, background: "#d9770612", padding: "9px 16px", fontSize: 12.5, color: "#d97706", fontWeight: 600 }}>
-      Alergias não avaliadas — pergunte e registre. Campo em branco não é o mesmo que "não tem".
-    </div>
-  );
 }
 
 // ── VISÃO GERAL ─────────────────────────────────────────────

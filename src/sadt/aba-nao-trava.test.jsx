@@ -184,3 +184,25 @@ describe("🔴 laudo alterado acusa na tela", () => {
     expect(screen.queryByText("Íntegro")).toBeNull();
   });
 });
+
+describe("na internação, a aba lê pelo EPISÓDIO", () => {
+  it("🔴 com `episodioId`, lê episódio + PS de origem — e não só o atendimento", async () => {
+    // `paciente.id` aqui NÃO é atendimento de PS: no prontuário da internação
+    // a aba recebe o episódio. Ler `ps_atendimento_id=eq.<paciente.id>`
+    // mostraria os exames de outra pessoa.
+    const sb = bancoCom(UM_EXAME);
+    render(<AbaExames sb={sb} paciente={{ prontuario: "T9016", iniciais: "I.A." }} currentUser={USER}
+      episodioId={42} psAtendimentoId={7} />);
+    await waitFor(() => expect(screen.getByText(/Hemograma completo/)).toBeTruthy());
+    const leituras = sb.chamadas.filter(c => c.startsWith("sadt_pedidos"));
+    expect(leituras).toHaveLength(1);
+    expect(leituras[0]).toContain("or=(pep_episodio_id.eq.42,ps_atendimento_id.eq.7)");
+  });
+
+  it("no PS (sem `episodioId`) segue lendo pelo atendimento, como antes", async () => {
+    const sb = bancoCom(UM_EXAME);
+    render(<AbaExames sb={sb} paciente={PACIENTE} currentUser={USER} />);
+    await waitFor(() => expect(screen.getByText(/Hemograma completo/)).toBeTruthy());
+    expect(sb.chamadas.find(c => c.startsWith("sadt_pedidos"))).toContain("ps_atendimento_id=eq.7");
+  });
+});
