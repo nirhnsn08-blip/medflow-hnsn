@@ -62,7 +62,11 @@ export async function carregarProntuario(sb, prontuario) {
     // A data de nascimento alimenta as regras de criança e de idoso do motor
     // de alertas. Sem ela o contexto ia com `idade: null` fixo, e nenhuma das
     // duas disparava para paciente internado.
-    sb(`pacientes?prontuario=eq.${p}&select=prontuario,data_nascimento&limit=1`).catch(() => null),
+    // Os campos de NOME servem só para a barra do paciente exibir como o
+    // resto do sistema exibe (`comoExibir`: nome social primeiro, depois o de
+    // registro; a coluna `iniciais` é recuo). O prontuário já é do módulo
+    // `paciente`, que lê o cadastro.
+    sb(`pacientes?prontuario=eq.${p}&select=prontuario,data_nascimento,iniciais,nome_completo,nome_social&limit=1`).catch(() => null),
   ]);
   const paciente = listaLida(pacientes)[0] || null;
 

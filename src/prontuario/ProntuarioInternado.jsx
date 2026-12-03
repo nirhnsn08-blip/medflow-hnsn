@@ -40,6 +40,10 @@ import Reconciliacao from "./Reconciliacao.jsx";
 import AltaHospitalar from "./AltaHospitalar.jsx";
 import Escalas from "./Escalas.jsx";
 import SAE from "./SAE.jsx";
+import { idadeEmAnos } from "./contexto-internado.js";
+import { comoExibir } from "../pacientes/identidade.js";
+import { BarraDoPaciente, NavLateral, ChaveDeLayout } from "./LayoutLateral.jsx";
+import { LAYOUTS, lerLayout, gravarLayout } from "./layout-lateral.js";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", sup2: "var(--surface-2)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const cartao = { background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
@@ -56,6 +60,11 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
   const [aba, setAba] = useState("visao");
   const [erro, setErro] = useState("");
   const [prescrevendo, setPrescrevendo] = useState(false);
+  // Protótipo da lista lateral (auditoria × Tasy, 03/12/2026). Hook AQUI em
+  // cima, antes dos returns de carregando/erro: foi um hook depois de return
+  // que derrubou o PS no mesmo dia.
+  const [layout, setLayout] = useState(lerLayout);
+  const trocarLayout = l => { gravarLayout(l); setLayout(l); };
 
   const recarregar = useCallback(async () => {
     setCarregando(true);
@@ -128,8 +137,76 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
     ["alta", "Alta"],
   ];
 
+  const conteudo = (
+    <>
+        {aba === "visao"      && <Visao d={d} ep={ep} itens={itens} alertas={alertas} ultimo={ultimo} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
+        {aba === "admissao"   && <Anamnese sb={sb} episodio={ep} currentUser={currentUser} anamneses={d.anamneses} onPronto={recarregar} />}
+        {aba === "prescricao" && (
+          prescrevendo
+            ? <NovaPrescricao sb={sb} episodio={ep} currentUser={currentUser}
+                medById={medById} meds={Object.values(medById)} interacoes={interacoes} incompatY={incompatY}
+                ctx={ctx} prescricaoAnterior={presc}
+                onPronto={() => { setPrescrevendo(false); recarregar(); }}
+                onCancelar={() => setPrescrevendo(false)} />
+            : <Prescricao presc={presc} itens={itens} alertas={alertas} adms={d.administracoes} ep={ep} validacoesFarmacia={d.validacoesFarmacia}
+                aprazamentos={d.aprazamentos}
+                canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar}
+                onNova={() => setPrescrevendo(true)} />
+        )}
+        {aba === "reconciliacao" && (
+          <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="admissao"
+            medicamentosUso={d.medicamentosUso} hospitalares={itens}
+            reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
+            onPronto={recarregar} />
+        )}
+        {aba === "sinais"     && <Sinais serie={serie} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
+        {aba === "escalas"    && <Escalas sb={sb} episodio={ep} escalas={d.escalas} lpp={d.lpp} faixas={d.faixasEscalas} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
+        {aba === "sae"        && <SAE sb={sb} episodio={ep} saeCatalogo={d.saeCatalogo} saeHistorico={d.saeHistorico} saeDiagnosticos={d.saeDiagnosticos} saePrescricoes={d.saePrescricoes} saePrescricaoItens={d.saePrescricaoItens} saeChecagem={d.saeChecagem} escalas={d.escalas} lpp={d.lpp} sinais={d.sinais} evolucoes={d.evolucoes} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
+        {aba === "timeline"   && <Timeline d={d} />}
+        {aba === "alta"       && (
+          <>
+            {/* A reconciliação de ALTA vive aqui, e não na aba anterior: ela é
+                parte do ato de dar alta, e separá-la faria o médico assinar o
+                sumário sem ter passado por ela. */}
+            <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="alta"
+              medicamentosUso={d.medicamentosUso} hospitalares={itens}
+              reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
+              onPronto={recarregar} />
+            <AltaHospitalar sb={sb} d={d} episodio={ep} currentUser={currentUser}
+              paciente={{ iniciais: ep.iniciais }} hospital={hospital} onPronto={recarregar} />
+          </>
+        )}
+    </>
+  );
+
+  const contagens = {
+    admissao: d.anamneses?.length || 0, prescricao: itens.length, sinais: serie.length,
+    escalas: d.escalas?.length || 0, sae: d.saeDiagnosticos?.length || 0,
+  };
+  const pendencias = { reconciliacao: recAdmissao.pendentes || 0 };
+
+  if (layout === LAYOUTS.LATERAL) {
+    return (
+      <div>
+        <ChaveDeLayout layout={layout} onTrocar={trocarLayout} />
+        <BarraDoPaciente ep={ep} iniciais={comoExibir(d.paciente) || ep.iniciais} idade={idadeEmAnos(d.paciente)} dias={dias} alergia={alergia} news={news}
+          reconciliacaoPendente={recAdmissao.pendentes || 0} />
+        {news && news.nivel !== "normal" && (
+          <div style={{ ...cartao, background: news.nivel === "alto" ? "#f43f5e18" : "#d9770618", borderLeft: `4px solid ${news.nivel === "alto" ? "#f43f5e" : "#d97706"}` }}>
+            <strong style={{ fontSize: 13, color: news.nivel === "alto" ? "#f43f5e" : "#d97706" }}>{news.conduta}</strong>
+          </div>
+        )}
+        <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+          <NavLateral aba={aba} onAba={setAba} contagens={contagens} pendencias={pendencias} />
+          <div style={{ flex: 1, minWidth: 0 }}>{conteudo}</div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
+      <ChaveDeLayout layout={layout} onTrocar={trocarLayout} />
       {/* CABEÇALHO DO EPISÓDIO */}
       <div style={{ ...cartao, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
         <div>
@@ -172,43 +249,7 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
         ))}
       </div>
 
-      {aba === "visao"      && <Visao d={d} ep={ep} itens={itens} alertas={alertas} ultimo={ultimo} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
-      {aba === "admissao"   && <Anamnese sb={sb} episodio={ep} currentUser={currentUser} anamneses={d.anamneses} onPronto={recarregar} />}
-      {aba === "prescricao" && (
-        prescrevendo
-          ? <NovaPrescricao sb={sb} episodio={ep} currentUser={currentUser}
-              medById={medById} meds={Object.values(medById)} interacoes={interacoes} incompatY={incompatY}
-              ctx={ctx} prescricaoAnterior={presc}
-              onPronto={() => { setPrescrevendo(false); recarregar(); }}
-              onCancelar={() => setPrescrevendo(false)} />
-          : <Prescricao presc={presc} itens={itens} alertas={alertas} adms={d.administracoes} ep={ep} validacoesFarmacia={d.validacoesFarmacia}
-              aprazamentos={d.aprazamentos}
-              canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar}
-              onNova={() => setPrescrevendo(true)} />
-      )}
-      {aba === "reconciliacao" && (
-        <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="admissao"
-          medicamentosUso={d.medicamentosUso} hospitalares={itens}
-          reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
-          onPronto={recarregar} />
-      )}
-      {aba === "sinais"     && <Sinais serie={serie} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
-      {aba === "escalas"    && <Escalas sb={sb} episodio={ep} escalas={d.escalas} lpp={d.lpp} faixas={d.faixasEscalas} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
-      {aba === "sae"        && <SAE sb={sb} episodio={ep} saeCatalogo={d.saeCatalogo} saeHistorico={d.saeHistorico} saeDiagnosticos={d.saeDiagnosticos} saePrescricoes={d.saePrescricoes} saePrescricaoItens={d.saePrescricaoItens} saeChecagem={d.saeChecagem} escalas={d.escalas} lpp={d.lpp} sinais={d.sinais} evolucoes={d.evolucoes} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
-      {aba === "timeline"   && <Timeline d={d} />}
-      {aba === "alta"       && (
-        <>
-          {/* A reconciliação de ALTA vive aqui, e não na aba anterior: ela é
-              parte do ato de dar alta, e separá-la faria o médico assinar o
-              sumário sem ter passado por ela. */}
-          <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="alta"
-            medicamentosUso={d.medicamentosUso} hospitalares={itens}
-            reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
-            onPronto={recarregar} />
-          <AltaHospitalar sb={sb} d={d} episodio={ep} currentUser={currentUser}
-            paciente={{ iniciais: ep.iniciais }} hospital={hospital} onPronto={recarregar} />
-        </>
-      )}
+      {conteudo}
     </div>
   );
 }
