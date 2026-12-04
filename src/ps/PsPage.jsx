@@ -536,6 +536,11 @@ export default function PSPage({ sb, sbCru, currentUser, canEdit }) {
   // Catálogo de convênio e procedimento — o mesmo que a Recepção usa. Carrega
   // uma vez: é cadastro, não muda durante o plantão.
   useEffect(() => { if (sb) carregarCatalogos(sb).then(setCatalogos); }, []);
+  // 🔴 AQUI EM CIMA, E NÃO NO JSX. Este hook era chamado dentro do JSX, depois
+  // do `return` antecipado do Relatório mensal. Ao abrir essa aba o React
+  // contava um hook a menos e derrubava o módulo inteiro ("Rendered fewer
+  // hooks than expected"). Hook nunca fica depois de um `return` condicional.
+  const checagensPs = useChecagens(sb, BASE_PS);
 
   function refresh() {
     if (!sb) return;
@@ -877,7 +882,7 @@ export default function PSPage({ sb, sbCru, currentUser, canEdit }) {
 
       {/* CONTEÚDO */}
       <div style={{ flex: 1, overflowY: "auto", padding: "1.25rem 1.5rem", minWidth: 0 }}>
-        <PrimeiroUso checagens={useChecagens(sb, BASE_PS)} />
+        <PrimeiroUso checagens={checagensPs} />
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, flexWrap: "wrap" }}>
         <div>
           <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>{navAtual.label}</div>
