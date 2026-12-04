@@ -51,6 +51,58 @@ describe("🔴 vigilância do SCIH", () => {
     expect(textos(a)).not.toMatch(/undefined|null/);
     expect(textos(a)).toContain("Vigilância SCIH ativa");
   });
+
+  it("🔴 o mesmo germe com a mesma precaução vira UMA linha, com a contagem", () => {
+    // Achado no demo (03/12/2026): três registros do mesmo KPC empilhavam o
+    // mesmo alerta três vezes. Lista que repete é lista que se deixa de ler.
+    const kpc = { status: "ativo", germe: "Klebsiella pneumoniae KPC", isolamento: "contato" };
+    const a = sentinelaPaciente({ ...vazio, scih: [kpc, { ...kpc }, { ...kpc, germe: " klebsiella pneumoniae kpc" }] });
+    const linhas = a.filter(x => x.texto.startsWith("Vigilância SCIH"));
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0].texto).toContain("(3 registros)");
+    expect(linhas[0].texto).toContain("Contato");
+  });
+
+  it("um registro só não ganha '(1 registros)'", () => {
+    const a = sentinelaPaciente({ ...vazio, scih: [{ status: "ativo", germe: "MRSA" }] });
+    expect(textos(a)).not.toMatch(/registro/);
+  });
+
+  it("🔴 mesmo germe com precaução DIFERENTE fica separado — a divergência é para ser vista", () => {
+    const a = sentinelaPaciente({ ...vazio, scih: [
+      { status: "ativo", germe: "MRSA", isolamento: "contato" },
+      { status: "ativo", germe: "MRSA", isolamento: "goticulas" },
+    ] });
+    expect(a.filter(x => x.texto.startsWith("Vigilância SCIH"))).toHaveLength(2);
+  });
+
+  it("germes diferentes ficam em linhas diferentes", () => {
+    const a = sentinelaPaciente({ ...vazio, scih: [
+      { status: "ativo", germe: "MRSA" }, { status: "ativo", germe: "KPC" },
+    ] });
+    expect(a.filter(x => x.texto.startsWith("Vigilância SCIH"))).toHaveLength(2);
+  });
+
+  it("caso encerrado não entra na contagem do grupo", () => {
+    const a = sentinelaPaciente({ ...vazio, scih: [
+      { status: "ativo", germe: "KPC" }, { status: "encerrado", germe: "KPC" },
+    ] });
+    expect(textos(a)).not.toMatch(/registros/);
+  });
+});
+
+describe("🔴 resumo da passagem de plantão — SCIH agrupado", () => {
+  const dados = (scih) => ({ ps: [], leitoAtual: [], saidas: [], scih, cirurgias: [], evolucoes: [] });
+  it("três registros do mesmo germe viram uma frase, com os antibióticos sem repetir", async () => {
+    const { resumoLocalPaciente } = await import("./paciente360.js");
+    const kpc = { status: "ativo", germe: "KPC", isolamento: "contato", multirresistente: true, antibiotico: "Meropenem" };
+    const r = resumoLocalPaciente("T1", dados([kpc, { ...kpc }, { ...kpc, antibiotico: "Polimixina B", multirresistente: false }]), [], []);
+    const texto = Array.isArray(r) ? r.join(" ") : String(r);
+    expect(texto.match(/Vigilância SCIH ativa/g)).toHaveLength(1);
+    expect(texto).toContain("KPC (multirresistente)");
+    expect(texto).toContain("em uso de Meropenem e Polimixina B");
+    expect(texto).toContain("(3 registros)");
+  });
 });
 
 describe("🔴 cultura coletada sem resultado", () => {
@@ -125,5 +177,18 @@ describe("vários sinais ao mesmo tempo", () => {
     });
     expect(a.length).toBe(4);
     for (const x of a) expect(x.cor, JSON.stringify(x)).toMatch(/^#/);
+  });
+});
+
+describe("🔴 várias culturas pendentes viram uma linha", () => {
+  it("diz quantas e a mais antiga", () => {
+    const a = sentinelaPaciente({ ...vazio, scih: [
+      { status: "ativo", data_coleta: diasAtras(4) },
+      { status: "ativo", data_coleta: diasAtras(9) },
+      { status: "ativo", data_coleta: diasAtras(1) },
+    ] });
+    const linhas = a.filter(x => /cultura/i.test(x.texto));
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0].texto).toBe("2 culturas coletadas sem resultado registrado (a mais antiga há 9d)");
   });
 });
