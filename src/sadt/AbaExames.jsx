@@ -37,13 +37,20 @@ import {
 } from "./exames.js";
 import {
   cancelarItem, criarSadtPedido, lancarSadtResultado, loadSadtAnalitos,
-  loadSadtCatalogo, loadSadtItens, loadSadtPedidosDoAtendimento,
+  loadSadtCatalogo, loadSadtItens, loadSadtPedidosDoAtendimento, loadSadtPedidosDoEpisodio,
   loadSadtResultados, marcarColetado, marcarVisto,
 } from "./dados.js";
 import { LancarResultado } from "./LancarResultado.jsx";
 import { PedirExames } from "./PedirExames.jsx";
 
-export function AbaExames({ sb, paciente, currentUser, busy, setBusy, onMudou, onContou }) {
+/*
+ * DOIS LUGARES USAM ESTA ABA, e quem decide de onde ler é `episodioId`:
+ *   · no PS, `paciente` é o ATENDIMENTO (`paciente.id` = ps_atendimentos.id);
+ *   · no prontuário da internação, vem `episodioId` (e o atendimento de PS
+ *     que originou a internação, se houve), e o pedido nasce ligado ao
+ *     episódio — é assim que a enfermaria o encontra depois.
+ */
+export function AbaExames({ sb, paciente, currentUser, busy, setBusy, onMudou, onContou, episodioId = null, psAtendimentoId = null }) {
   const [catalogo, setCatalogo] = useState([]);
   const [analitos, setAnalitos] = useState([]);
   const [pedidos, setPedidos] = useState([]);
@@ -86,7 +93,9 @@ export function AbaExames({ sb, paciente, currentUser, busy, setBusy, onMudou, o
 
   const recarregar = useCallback(async () => {
     if (!sb) { setCarregou(true); return; }
-    const peds = await loadSadtPedidosDoAtendimento(sb, paciente?.id);
+    const peds = episodioId != null
+      ? await loadSadtPedidosDoEpisodio(sb, episodioId, psAtendimentoId)
+      : await loadSadtPedidosDoAtendimento(sb, paciente?.id);
     // 🔴 A FALHA ATRAVESSA PARA BAIXO, e isto é o conserto de um defeito que
     // o teste desta aba achou: quando a leitura dos PEDIDOS falha, a lista
     // de ids sai vazia, `loadSadtItens` recebe `[]`, devolve `[]` legítimo —
@@ -109,7 +118,7 @@ export function AbaExames({ sb, paciente, currentUser, busy, setBusy, onMudou, o
     const res = await loadSadtResultados(sb, its.map(i => i.id));
     if (!naTela.current) return;
     setPedidos(peds); setItens(its); setResultados(res); setCarregou(true);
-  }, [sb, paciente?.id]);
+  }, [sb, paciente?.id, episodioId, psAtendimentoId]);
 
   useEffect(() => {
     if (!sb) { setCarregou(true); return; }
@@ -176,7 +185,12 @@ export function AbaExames({ sb, paciente, currentUser, busy, setBusy, onMudou, o
     setBusy?.(true);
     const r = await criarSadtPedido(
       sb,
-      linhaDoPedido(form, { prontuario: paciente?.prontuario, ps_atendimento_id: paciente?.id }),
+      // Na internação o pedido é do EPISÓDIO. O atendimento de PS que a
+      // originou já terminou: gravá-lo aqui faria o exame da enfermaria
+      // aparecer como se fosse do PS (e entrar na conta dele).
+      linhaDoPedido(form, episodioId != null
+        ? { prontuario: paciente?.prontuario, pep_episodio_id: episodioId }
+        : { prontuario: paciente?.prontuario, ps_atendimento_id: paciente?.id }),
       pedidoId => linhasDosItens(form, pedidoId),
       currentUser,
     );
