@@ -241,6 +241,26 @@ export function montarTimeline(d) {
   return ev.sort((a, b) => new Date(b.quando) - new Date(a.quando));
 }
 
+/**
+ * Os casos SCIH abertos, agrupados pelo que decide a conduta: o GERME (sem
+ * diferença de caixa nem espaço — "KPC" e "kpc " são o mesmo bicho) e a
+ * PRECAUÇÃO válida. Na ordem em que chegaram (o banco manda o mais recente
+ * primeiro), e cada grupo guarda todos os seus casos.
+ *
+ * ⚠️ Isolamento ilegível conta como "sem precaução" para agrupar — é o que a
+ * tela mostra para ele (nada), e separá-lo criaria duas linhas idênticas.
+ */
+export function gruposScih(casos) {
+  const grupos = new Map();
+  for (const c of casos || []) {
+    const precaucao = precaucaoDe(c.isolamento);
+    const chave = `${String(c.germe ?? "").trim().toLowerCase()}|${precaucao ? c.isolamento : ""}`;
+    if (!grupos.has(chave)) grupos.set(chave, { precaucao, casos: [] });
+    grupos.get(chave).casos.push(c);
+  }
+  return [...grupos.values()];
+}
+
 // Sentinela: alertas automáticos sobre o paciente
 export function sentinelaPaciente(d) {
   const alertas = [];
@@ -249,13 +269,29 @@ export function sentinelaPaciente(d) {
     const s = sinalLeito(l.data_internacao, l.dias_previstos);
     if (s.restam != null && s.restam < 0) alertas.push({ cor: "#f43f5e", texto: `Internação ${Math.abs(s.restam)}d além da previsão de alta (leito ${l.identificacao})` });
   });
-  d.scih.filter(c => c.status !== "encerrado").forEach(c => {
-    alertas.push({ cor: "#d97706", texto: `Vigilância SCIH ativa${c.germe ? ": " + c.germe : ""}${precaucaoDe(c.isolamento) ? " · isolamento " + ISOLAMENTOS[c.isolamento].label : ""}` });
-    if (c.data_coleta && !c.data_resultado) {
-      const dias = diasDesde(c.data_coleta);
-      if (dias != null && dias >= 3) alertas.push({ cor: "#fbbf24", texto: `Cultura coletada há ${dias}d sem resultado registrado` });
-    }
-  });
+  // 🔴 UMA LINHA POR GERME + PRECAUÇÃO, não uma por registro. O paciente com
+  // três culturas positivas para o mesmo KPC aparecia com o mesmo alerta
+  // três vezes, empilhado — e a lista que repete é a lista que se deixa de
+  // ler (ver o cabeçalho de paciente360.test.js). O que muda a conduta à
+  // beira do leito é o germe e a precaução; quantos registros há vai entre
+  // parênteses. Mesmo germe com precaução DIFERENTE fica em linhas
+  // separadas: essa divergência é para ser vista.
+  const abertos = d.scih.filter(c => c.status !== "encerrado");
+  for (const g of gruposScih(abertos)) {
+    const c = g.casos[0];
+    alertas.push({ cor: "#d97706", texto: `Vigilância SCIH ativa${c.germe ? ": " + c.germe : ""}`
+      + `${g.precaucao ? " · isolamento " + g.precaucao.label : ""}`
+      + `${g.casos.length > 1 ? ` (${g.casos.length} registros)` : ""}` });
+  }
+  // A cultura pendente também vira UMA linha: a mais antiga é a que pede
+  // telefonema ao laboratório.
+  const pendentes = abertos
+    .filter(c => c.data_coleta && !c.data_resultado)
+    .map(c => diasDesde(c.data_coleta))
+    .filter(dias => dias != null && dias >= 3)
+    .sort((a, b) => b - a);
+  if (pendentes.length === 1) alertas.push({ cor: "#fbbf24", texto: `Cultura coletada há ${pendentes[0]}d sem resultado registrado` });
+  else if (pendentes.length > 1) alertas.push({ cor: "#fbbf24", texto: `${pendentes.length} culturas coletadas sem resultado registrado (a mais antiga há ${pendentes[0]}d)` });
 
   // 🔴 VIA AÉREA DIFÍCIL — o alerta que precede qualquer anestesia futura.
   // Não é alerta do episódio: é da PESSOA, e por isso não tem prazo de
@@ -330,10 +366,18 @@ export function resumoLocalPaciente(prontuario, dados, timeline, alertas) {
   }
 
   // SCIH
+  // Agrupado como na sentinela: o resumo da passagem de plantão é lido em
+  // voz alta, e "KPC" três vezes seguidas soa como três pacientes.
   const scihAtivo = dados.scih.filter(c => c.status !== "encerrado");
-  scihAtivo.forEach(c => {
-    frases.push(`Vigilância SCIH ativa${c.germe ? `: ${c.germe}${c.multirresistente ? " (multirresistente)" : ""}` : ""}${precaucaoDe(c.isolamento) ? `, isolamento de ${ISOLAMENTOS[c.isolamento].label.toLowerCase()}` : ""}${c.antibiotico ? `, em uso de ${c.antibiotico}` : ""}.`);
-  });
+  for (const g of gruposScih(scihAtivo)) {
+    const c = g.casos[0];
+    const mr = g.casos.some(x => x.multirresistente);
+    const atbs = [...new Set(g.casos.map(x => String(x.antibiotico ?? "").trim()).filter(Boolean))];
+    frases.push(`Vigilância SCIH ativa${c.germe ? `: ${c.germe}${mr ? " (multirresistente)" : ""}` : ""}`
+      + `${g.precaucao ? `, isolamento de ${g.precaucao.label.toLowerCase()}` : ""}`
+      + `${atbs.length ? `, em uso de ${atbs.join(" e ")}` : ""}`
+      + `${g.casos.length > 1 ? ` (${g.casos.length} registros)` : ""}.`);
+  }
 
   // 🔴 ANTECEDENTE CIRÚRGICO — entra na passagem de plantão porque é risco
   // anestésico e é diagnóstico diferencial. A mais recente com detalhe; o
