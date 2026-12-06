@@ -64,6 +64,43 @@ describe("montarMapaRisco", () => {
     expect(linhas[0].braden).toBe(null);
   });
 
+  it("🔴 leito sem NENHUMA escala é marcado — não aplicada não é sem risco", () => {
+    const [l] = montarMapaRisco([leitos[0]], [], []);
+    expect(l.semEscala).toBe(true);
+    expect(l.faltam).toEqual(["braden", "morse", "flebite"]);
+  });
+
+  it("escala parcial diz quais faltam, e não é 'sem escala'", () => {
+    const [l] = montarMapaRisco([leitos[0]], [esc("P1", "braden", "verde", "2026-07-27T10:00Z")], []);
+    expect(l.semEscala).toBe(false);
+    expect(l.faltam).toEqual(["morse", "flebite"]);
+  });
+
+  it("🔴 leito sem escala vem DEPOIS do risco alto conhecido e ANTES do risco baixo conhecido", () => {
+    // Antes ia para o fim, abaixo dos verdes: a tela punha quem ninguém
+    // avaliou no lugar de quem foi avaliado e está bem.
+    const ls = [
+      { identificacao: "VERDE", prontuario: "P1" },
+      { identificacao: "NADA", prontuario: "P2" },
+      { identificacao: "AMARELO", prontuario: "P3" },
+      { identificacao: "LARANJA", prontuario: "P4" },
+      { identificacao: "VERMELHO", prontuario: "P5" },
+    ];
+    const linhas = montarMapaRisco(ls, [
+      esc("P1", "braden", "verde", "2026-07-27T10:00Z"),
+      esc("P3", "morse", "amarelo", "2026-07-27T10:00Z"),
+      esc("P4", "morse", "laranja", "2026-07-27T10:00Z"),
+      esc("P5", "flebite", "vermelho", "2026-07-27T10:00Z"),
+    ], []);
+    expect(linhas.map(l => l.leito)).toEqual(["VERMELHO", "LARANJA", "NADA", "AMARELO", "VERDE"]);
+  });
+
+  it("LPP sem escala: o nível vem da LPP, mas o leito continua marcado sem escala", () => {
+    const [l] = montarMapaRisco([leitos[0]], [], [{ prontuario: "P1", presente_admissao: false }]);
+    expect(l.pior).toBe("vermelho");
+    expect(l.semEscala).toBe(true);
+  });
+
   it("expõe os tipos de risco esperados", () => {
     expect(RISCO_TIPOS).toEqual(["braden", "morse", "flebite"]);
   });
