@@ -40,6 +40,7 @@ import Reconciliacao from "./Reconciliacao.jsx";
 import AltaHospitalar from "./AltaHospitalar.jsx";
 import Escalas from "./Escalas.jsx";
 import SAE from "./SAE.jsx";
+import Adep from "./Adep.jsx";
 import { idadeEmAnos } from "./contexto-internado.js";
 import { comoExibir } from "../pacientes/identidade.js";
 import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
@@ -154,6 +155,10 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
                 canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar}
                 rascunho={meuRascunho} rascunhoIlegivel={rascunhoIlegivel}
                 onNova={() => setPrescrevendo(true)} />
+        )}
+        {aba === "adep" && (
+          <Adep itens={itens} presc={presc} aprazamentos={d.aprazamentos} adms={d.administracoes}
+            ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />
         )}
         {aba === "reconciliacao" && (
           <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="admissao"
@@ -419,6 +424,10 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
   );
 
   const hoje = new Date();
+  // 🔴 Administrações não lidas não são "nenhuma dose dada": a grade abaixo
+  // diria ATRASADA de dose que pode já ter sido dada, e quem vê atrasada
+  // administra. A mesma regra da ADEP (`adep.js`).
+  const admsIlegiveis = naoDeuParaLer(adms);
   async function suspender(item) {
     const motivo = prompt(`Suspender "${item.descricao}". Motivo:`);
     if (motivo === null) return;
@@ -609,6 +618,12 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
       {avisoIlegivel}
       {botaoNova}
       {painelAprazamento}
+      {admsIlegiveis && (
+        <div role="alert" style={{ ...cartao, borderLeft: "4px solid #f43f5e", fontSize: 12.5, color: "#f43f5e", fontWeight: 600, lineHeight: 1.5 }}>
+          Não consegui ler as administrações deste paciente. Os horários abaixo NÃO dizem quais doses já foram
+          dadas, e o registro de administração fica bloqueado até recarregar.
+        </div>
+      )}
       <div style={{ ...cartao, display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
         <strong style={{ fontSize: 13.5 }}>Prescrição {presc.tipo === "enfermagem" ? "de enfermagem" : "médica"} de {fmtDataBR(presc.data_referencia)}</strong>
         <SeloFarmacia validacoes={validacoesFarmacia} prescricao={presc} />
@@ -662,7 +677,7 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
                       {apraz.origem === "aprazado" ? "Reaprazar" : "Aprazar"}
                     </button>
                   )}
-                  <button onClick={() => administrar(item)} style={btn("#34d399")}>Administrar</button>
+                  {!admsIlegiveis && <button onClick={() => administrar(item)} style={btn("#34d399")}>Administrar</button>}
                   <button onClick={() => suspender(item)} style={btn("#f43f5e")}>Suspender</button>
                 </span>
               )}
@@ -672,6 +687,15 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
                 {grade.map((g, k) => {
                   // Três situações, não duas. "Dada com atraso" não pode
                   // parecer nem com "no horário" nem com "não dada".
+                  if (admsIlegiveis) {
+                    return (
+                      <span key={k} title="não sei se foi administrada — as administrações não foram lidas"
+                        style={{ fontSize: 11.5, fontWeight: 700, fontFamily: "JetBrains Mono, monospace", padding: "3px 9px",
+                                 borderRadius: 99, background: "var(--bg-2)", border: `1px dashed ${cor.borda}`, color: cor.txt3 }}>
+                        {hora(g.horario)} ?
+                      </span>
+                    );
+                  }
                   const c = g.administradoComAtraso ? "#d97706" : g.administrado ? "#34d399" : g.atrasado ? "#f43f5e" : null;
                   const t = g.administradoComAtraso ? "administrada COM ATRASO"
                           : g.administrado ? "administrada no horário"
