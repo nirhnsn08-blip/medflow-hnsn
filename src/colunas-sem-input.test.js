@@ -70,10 +70,9 @@ const CONHECIDAS = new Set([
   // Cadastro de pessoal — admissão, matrícula, validade do conselho.
   "profiles.admitido_em", "profiles.conselho_validade",
   "profiles.desligado_em", "profiles.matricula",
-  // Prescrição: a CONDIÇÃO do "se necessário" (dipirona SOS — se dor? se
-  // febre? a partir de quanto?), diluição e velocidade de infusão.
-  "pep_prescricao_itens.condicao_sos", "pep_prescricao_itens.diluicao",
-  "pep_prescricao_itens.velocidade_infusao",
+  // ✅ PRESCRIÇÃO — RESOLVIDO em 06/12/2026 (onda 2, grupos). A condição do
+  // "se necessário", a diluição e a velocidade de infusão estavam aqui desde
+  // a pep-fase1; agora têm campo em NovaPrescricao (via prescricao-grupos.js).
   // Balanço hídrico e PAM.
   "pep_sinais_vitais.balanco_hidrico_ml", "pep_sinais_vitais.diurese_ml",
   "pep_sinais_vitais.pam",
