@@ -27,22 +27,25 @@ function Selo({ tom = "neutro", children, title }) {
 }
 
 /**
- * A barra do paciente: uma faixa só, fixa no topo enquanto o prontuário rola.
+ * A barra do paciente: uma faixa só, fixa no topo enquanto a tela rola.
  *
  * 🔴 A ALERGIA FICA SEMPRE À VISTA. É a razão de a barra ser fixa: quem
- * prescreve na aba de baixo não pode depender de ter rolado até o topo.
+ * prescreve lá embaixo não pode depender de ter rolado até o topo.
+ *
+ * ⚠️ UMA BARRA POR TELA. O Paciente 360 desenha a dele e o prontuário da
+ * internação, aberto dentro dele, NÃO desenha outra: manda o NEWS, a
+ * reconciliação e o CID para a de cima (`onContexto`). Duas barras eram
+ * a alergia repetida que a auditoria de 03/12/2026 achou.
+ *
+ * Props, todas opcionais menos `prontuario`:
+ *   iniciais — de `comoExibir(paciente)`, a MESMA regra do Paciente 360 e do
+ *              Atendimento (a cópia gravada no episódio só quando não há
+ *              cadastro: ver `conferirIniciais` em pacientes/identidade.js);
+ *   perfil   — "30 anos · Masculino", já montado por quem sabe a idade;
+ *   local    — a linha de `linhaDoLocal`.
  */
-/*
- * ⚠️ `iniciais` vem de `comoExibir(paciente)`, a MESMA regra do Paciente 360
- * e do Atendimento. A cópia gravada no episódio (`ep.iniciais`) só entra
- * quando não há cadastro: usá-la sempre fazia a barra dizer "L.N." logo
- * abaixo de um cabeçalho que dizia "M.P.R." — o mesmo paciente com dois
- * rótulos na mesma tela (ver `conferirIniciais` em pacientes/identidade.js).
- */
-export function BarraDoPaciente({ ep, iniciais, idade, dias, alergia, news, reconciliacaoPendente }) {
+export function BarraDoPaciente({ iniciais, prontuario, perfil, local, alergia, news, reconciliacaoPendente }) {
   const a = textoDaAlergia(alergia);
-  const local = [ep.leito && `leito ${ep.leito}`, ep.setor].filter(Boolean).join(" · ");
-  const clinico = [ep.cid_principal && `CID ${ep.cid_principal}`, ep.motivo_internacao].filter(Boolean).join(" · ");
   return (
     <div role="region" aria-label="Identificação do paciente"
       style={{ position: "sticky", top: 0, zIndex: 5, background: cor.sup, border: `1px solid ${cor.borda}`,
@@ -52,15 +55,13 @@ export function BarraDoPaciente({ ep, iniciais, idade, dias, alergia, news, reco
         <div style={{ fontSize: 15, fontWeight: 800 }}>
           {iniciais || "—"}
           <span style={{ fontSize: 12.5, fontWeight: 600, color: cor.txt3 }}>
-            {" "}· prontuário {ep.prontuario}{idade != null ? ` · ${idade} anos` : ""}
+            {" "}· prontuário {prontuario}{perfil ? ` · ${perfil}` : ""}
           </span>
         </div>
-        <div style={{ fontSize: 12, color: cor.txt3 }}>
-          {[local, dias != null && `${dias} dia(s) de internação`, clinico].filter(Boolean).join(" · ")}
-        </div>
+        {local && <div style={{ fontSize: 12, color: cor.txt3 }}>{local}</div>}
       </div>
       <div style={{ marginLeft: "auto", display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
-        <Selo tom={a.tom}>{a.tom === "alerta" ? "⚠ " : ""}{a.texto}</Selo>
+        <Selo tom={a.tom} title={a.detalhe}>{a.tom === "alerta" ? "⚠ " : ""}{a.texto}</Selo>
         {news && <Selo tom={tomDoNews(news)} title={`Calculado com ${news.parametros} parâmetros da última aferição`}>NEWS {news.score}</Selo>}
         {reconciliacaoPendente > 0 && <Selo tom="alerta">Reconciliação: {reconciliacaoPendente} pendente(s)</Selo>}
       </div>

@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import CadastroPaciente from "./CadastroPaciente.jsx";
 import ProntuarioInternado from "../prontuario/ProntuarioInternado.jsx";
+import { BarraDoPaciente } from "../prontuario/LayoutLateral.jsx";
 import { TIPOS_EVOLUCAO, antecedenteCirurgico, montarTimeline, quantasOperou, resumoLocalPaciente, sentinelaPaciente } from "./paciente360.js";
 import { addEvolucaoRemote, buscarPacientes, loadPaciente360 } from "./dados.js";
 import { comoExibir, conferirCadastro, idadeMesesParaTriagem, rotuloSexo } from "./identidade.js";
@@ -48,6 +49,10 @@ export default function PacientePage({ sb, currentUser, canEdit, prontuarioInici
   // "resumo" = linha do tempo de todos os módulos (o que já existia).
   // "internacao" = prontuário do episódio em curso.
   const [visao, setVisao] = useState("resumo");
+  // O que só o prontuário da internação sabe (NEWS, reconciliação, dias e
+  // CID do episódio), entregue para a barra daqui de cima. `null` quando o
+  // prontuário não está aberto — e a barra mostra só o que este nível sabe.
+  const [contextoInternacao, setContextoInternacao] = useState(null);
   // Catálogo clínico: o motor de alertas precisa dele para analisar a
   // prescrição da internação. Carregado uma vez, não por paciente.
   const [meds, setMeds] = useState([]);
@@ -158,6 +163,17 @@ export default function PacientePage({ sb, currentUser, canEdit, prontuarioInici
   const iniciaisConhecidas = comoExibir(dados?.cadastro)
     || dados?.leitoAtual[0]?.iniciais || dados?.ps[0]?.iniciais || dados?.saidas[0]?.iniciais || dados?.scih[0]?.iniciais || null;
 
+  // ── A BARRA DO PACIENTE ──
+  const leitoAgora = dados?.leitoAtual?.[0] || null;
+  const perfil = [idade || "idade não cadastrada", dados?.cadastro?.sexo ? rotuloSexo(dados.cadastro.sexo) : null].filter(Boolean).join(" · ");
+  const doProntuario = internadoAgora && visao === "internacao" ? contextoInternacao : null;
+  // ⚠️ Dias e CID só vêm do prontuário (do episódio), nunca recalculados
+  // aqui: o leito e o episódio contam o dia de jeitos diferentes, e a barra
+  // dizer 138 numa aba e 139 na outra seria pior que não dizer.
+  const localDaBarra = doProntuario?.local
+    ? `Internado — ${doProntuario.local}`
+    : leitoAgora ? `Internado — leito ${leitoAgora.identificacao}${leitoAgora.setor ? ` · ${leitoAgora.setor}` : ""}` : null;
+
   return (
     <div style={{ padding: "1.25rem 1.5rem", overflowY: "auto", height: "100%" }}>
       <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 4 }}>Paciente 360 — Registro Clínico Integrado</div>
@@ -188,75 +204,36 @@ export default function PacientePage({ sb, currentUser, canEdit, prontuarioInici
 
       {dados && !carregando && (
         <>
-          {/* CABEÇALHO DO PACIENTE */}
-          <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "14px 18px", margin: "10px 0 16px", display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-            <div style={{ width: 44, height: 44, borderRadius: 10, background: "#0d948822", border: "1px solid #0d948855", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 16, color: "#2dd4bf" }}>
-              {(iniciaisConhecidas || "?").charAt(0)}
-            </div>
-            <div>
-              <div style={{ fontSize: 17, fontWeight: 800 }}>{iniciaisConhecidas || "Paciente"} <span style={{ fontSize: 12, color: "var(--text-muted)", fontWeight: 400 }}>· prontuário {prontuario}</span></div>
-              <div style={{ fontSize: 12, color: "var(--text-3)" }}>
-                {/* "~68 anos" quando só há o ano de nascimento: o til é o
-                    aviso de que a idade é estimada, não medida. */}
-                {idade || "idade não cadastrada"}{dados.cadastro?.sexo ? ` · ${rotuloSexo(dados.cadastro.sexo)}` : ""}
-                {dados.leitoAtual.length > 0 && <strong style={{ color: "#22d3ee" }}> · internado agora — leito {dados.leitoAtual[0].identificacao}{dados.leitoAtual[0].setor ? ` (${dados.leitoAtual[0].setor})` : ""}</strong>}
-              </div>
-            </div>
-            <div style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
-              {/* O cadastro deixa de ser só "criar quando não existe": a
-                  identificação da CFM 1.638 quase nunca fica pronta na
-                  primeira passagem, então editar precisa estar sempre à mão.
-                  O botão avisa quando ainda falta algo essencial. */}
-              {canEdit && !cadForm && (
-                <button onClick={() => setCadForm(true)}
-                  style={btnContorno(conferenciaCadastro.completo ? "var(--text-muted)" : "#d97706")}>
-                  {!dados.cadastro ? "Cadastrar paciente"
-                    : conferenciaCadastro.completo ? "Editar cadastro"
-                    : `Completar cadastro (${conferenciaCadastro.percentual}%)`}
-                </button>
-              )}
-              {timeline.length > 0 && (
-                <button onClick={resumir} style={{ background: `linear-gradient(90deg, ${VX.turquesa}, ${VX.azul})`, color: "#062a35", border: "none", borderRadius: 6, padding: "7px 16px", fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Resumo do paciente</button>
-              )}
-            </div>
-          </div>
+          {/* 🔴 A BARRA DO PACIENTE — uma só, fixa no topo, nas duas abas.
+              Substituiu o cartão grande de identificação e a caixa de
+              alergias, que juntos empurravam o conteúdo clínico para baixo
+              da dobra (auditoria × Tasy, 03/12/2026). A alergia vai NELA,
+              e por isso fica à vista enquanto a tela rola. Os três estados
+              continuam distintos: "não avaliadas" é âmbar, não verde. */}
+          <BarraDoPaciente iniciais={iniciaisConhecidas || "Paciente"} prontuario={prontuario} perfil={perfil}
+            local={localDaBarra} alergia={alergia}
+            news={doProntuario?.news || null} reconciliacaoPendente={doProntuario?.reconciliacaoPendente || 0} />
 
-          {/* ALERGIAS — faixa de segurança clínica.
-              Três estados deliberadamente distintos: "sem_registro"
-              (ninguém perguntou) é AMARELO, não verde — não afirmar
-              ausência que ninguém verificou. */}
-          {alergia.estado === "com_alergia" && (
-            <div style={{ background: "#f43f5e18", border: "1px solid #f43f5e66", borderLeft: "4px solid #f43f5e", borderRadius: 10, padding: "12px 16px", marginBottom: 16 }}>
-              <div style={{ fontSize: 11, fontWeight: 800, color: "#f43f5e", textTransform: "uppercase", letterSpacing: ".07em", marginBottom: 8 }}>⚠ Alergias / reações</div>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                {alergia.itens.map(a => (
-                  <span key={a.chave} title={[a.manifestacao, a.quem && `registrado por ${a.quem}`, a.fonte === "legado" ? "do atendimento (não confirmado)" : null].filter(Boolean).join(" · ")}
-                    style={{ background: a.criticidade === "alta" ? "#f43f5e22" : "var(--bg-2)", border: `1px solid ${a.criticidade === "alta" ? "#f43f5e66" : "var(--border)"}`, borderRadius: 99, padding: "3px 11px", fontSize: 12.5, fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    {a.rotulo}
-                    {a.gravidade && <span style={{ fontSize: 10, opacity: .8, fontWeight: 500 }}>({a.gravidade})</span>}
-                    {a.fonte === "legado" && <span style={{ fontSize: 9, color: "#d97706", fontWeight: 800 }} title="Veio do texto do atendimento — reconfirme e registre">•</span>}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          {alergia.estado === "nenhuma" && (
-            <div style={{ background: "#34d39912", border: "1px solid #34d39944", borderRadius: 10, padding: "9px 16px", marginBottom: 16, fontSize: 12.5, color: "#34d399", fontWeight: 600 }}>
-              ✓ Paciente nega alergias conhecidas
-            </div>
-          )}
-          {alergia.estado === "sem_registro" && (
-            <div style={{ background: "#d9770612", border: "1px solid #d9770644", borderRadius: 10, padding: "9px 16px", marginBottom: 16, fontSize: 12.5, color: "#d97706", fontWeight: 600 }}>
-              Alergias não avaliadas — pergunte ao paciente e registre. Campo em branco não é o mesmo que "não tem".
-            </div>
-          )}
-
-          {/* 🔴 O CAMINHO QUE A MENSAGEM ACIMA MANDAVA SEGUIR E NÃO EXISTIA.
-              `pep_alergias` era lida em 4 lugares — inclusive na pulseira do
-              punho do paciente — e escrita em nenhum. Instruir alguém a
-              fazer o que o sistema não permite ensina que a tela não vale. */}
-          {canEdit && dados && !algForm && (
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+          {/* As ações que ficavam no cartão e sob a caixa de alergias, numa
+              linha só. O cadastro continua sempre à mão: a identificação da
+              CFM 1.638 quase nunca fica pronta na primeira passagem. */}
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
+            {canEdit && !cadForm && (
+              <button onClick={() => setCadForm(true)}
+                style={btnContorno(conferenciaCadastro.completo ? "var(--text-muted)" : "#d97706")}>
+                {!dados.cadastro ? "Cadastrar paciente"
+                  : conferenciaCadastro.completo ? "Editar cadastro"
+                  : `Completar cadastro (${conferenciaCadastro.percentual}%)`}
+              </button>
+            )}
+            {timeline.length > 0 && (
+              <button onClick={resumir} style={{ background: `linear-gradient(90deg, ${VX.turquesa}, ${VX.azul})`, color: "#062a35", border: "none", borderRadius: 6, padding: "7px 16px", fontWeight: 700, cursor: "pointer", fontSize: 13 }}>Resumo do paciente</button>
+            )}
+            {/* 🔴 O CAMINHO PARA REGISTRAR ALERGIA. `pep_alergias` já foi lida
+                em 4 lugares — inclusive na pulseira — e escrita em nenhum;
+                a barra diz "não avaliadas", e o botão para avaliar fica
+                logo abaixo dela. */}
+            {canEdit && !algForm && (<>
               <button onClick={() => { setAlgForm({ tipo: "medicamento" }); setAlgMsg(null); }}
                 style={{ background: "transparent", color: "#d97706", border: "1px solid #d9770688", borderRadius: 7, padding: "7px 13px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
                 + Registrar alergia
@@ -265,8 +242,8 @@ export default function PacientePage({ sb, currentUser, canEdit, prontuarioInici
                 style={{ background: "transparent", color: "var(--text-3)", border: "1px solid var(--border)", borderRadius: 7, padding: "7px 13px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>
                 Paciente nega alergias
               </button>
-            </div>
-          )}
+            </>)}
+          </div>
 
           {algForm && (
             <div style={{ background: "var(--surface)", border: "1px solid #d9770655", borderLeft: "4px solid #d97706", borderRadius: 10, padding: "16px 18px", marginBottom: 16 }}>
@@ -446,6 +423,7 @@ export default function PacientePage({ sb, currentUser, canEdit, prontuarioInici
               sb={sb} prontuario={prontuario} currentUser={currentUser} canEdit={canEdit}
               medById={medById} interacoes={farmInteracoes} incompatY={farmIncompatY}
               hospital={{ nome: HOSPITAL_NOME, sigla: HOSPITAL_SIGLA }}
+              onContexto={setContextoInternacao}
             />
           )}
 

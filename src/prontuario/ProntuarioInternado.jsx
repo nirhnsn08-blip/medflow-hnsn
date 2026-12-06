@@ -43,6 +43,7 @@ import SAE from "./SAE.jsx";
 import { idadeEmAnos } from "./contexto-internado.js";
 import { comoExibir } from "../pacientes/identidade.js";
 import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
+import { linhaDoLocal } from "./layout-lateral.js";
 import { AbaExames } from "../sadt/AbaExames.jsx";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", sup2: "var(--surface-2)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
@@ -54,7 +55,13 @@ const btn = (c) => ({ background: "transparent", color: c, border: `1px solid ${
 const hora = d => new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const dataHora = d => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-export default function ProntuarioInternado({ sb, prontuario, currentUser, canEdit, medById = {}, interacoes = [], incompatY = [], hospital = null }) {
+/*
+ * `onContexto`: quando o prontuário está DENTRO de uma tela que já tem a
+ * barra do paciente (o Paciente 360), ele não desenha outra — entrega o que
+ * só ele sabe (NEWS, reconciliação pendente, leito/dias/CID) por esta
+ * função, e a barra de cima mostra. Sem ela, desenha a própria barra.
+ */
+export default function ProntuarioInternado({ sb, prontuario, currentUser, canEdit, medById = {}, interacoes = [], incompatY = [], hospital = null, onContexto = null }) {
   const [d, setD] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [aba, setAba] = useState("visao");
@@ -182,10 +189,17 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
   // A barra fica fixa e a alergia vai nela: quem prescreve lá embaixo não
   // depende de ter rolado até o topo. O antigo cartão de alergia (e o
   // cabeçalho do episódio) foram absorvidos pela barra.
+  const idade = idadeEmAnos(d.paciente);
+  const contexto = {
+    local: linhaDoLocal({ leito: ep.leito, setor: ep.setor, dias, cid: ep.cid_principal, motivo: ep.motivo_internacao }),
+    news, reconciliacaoPendente: recAdmissao.pendentes || 0,
+  };
   return (
     <div>
-      <BarraDoPaciente ep={ep} iniciais={comoExibir(d.paciente) || ep.iniciais} idade={idadeEmAnos(d.paciente)} dias={dias} alergia={alergia} news={news}
-        reconciliacaoPendente={recAdmissao.pendentes || 0} />
+      {onContexto
+        ? <AvisarContexto valor={contexto} onContexto={onContexto} />
+        : <BarraDoPaciente iniciais={comoExibir(d.paciente) || ep.iniciais} prontuario={ep.prontuario}
+            perfil={idade != null ? `${idade} anos` : null} alergia={alergia} {...contexto} />}
       {news && news.nivel !== "normal" && (
         <div style={{ ...cartao, background: news.nivel === "alto" ? "#f43f5e18" : "#d9770618", borderLeft: `4px solid ${news.nivel === "alto" ? "#f43f5e" : "#d97706"}` }}>
           <strong style={{ fontSize: 13, color: news.nivel === "alto" ? "#f43f5e" : "#d97706" }}>{news.conduta}</strong>
@@ -200,6 +214,23 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
       </div>
     </div>
   );
+}
+
+/**
+ * Leva o contexto do episódio para a barra de quem nos contém.
+ *
+ * ⚠️ É um componente, e não um efeito no corpo do prontuário, porque o
+ * contexto só existe DEPOIS dos returns de carregando/erro — e hook depois
+ * de return é o que derrubou o PS em 03/12/2026 (ver hooks-na-ordem.test).
+ * A chave em texto evita avisar de novo a cada render com o mesmo conteúdo.
+ * Ao sair (trocar de aba, outro paciente), avisa `null`: a barra de cima
+ * não pode continuar mostrando o NEWS de um prontuário que fechou.
+ */
+function AvisarContexto({ valor, onContexto }) {
+  const chave = JSON.stringify(valor);
+  useEffect(() => { onContexto(JSON.parse(chave)); }, [chave, onContexto]);
+  useEffect(() => () => onContexto(null), [onContexto]);
+  return null;
 }
 
 /** As decisões já assinadas na última reconciliação daquele momento. */

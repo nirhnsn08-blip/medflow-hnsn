@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { gruposDoProntuario, textoDaAlergia } from "./layout-lateral.js";
+import { gruposDoProntuario, linhaDoLocal, textoDaAlergia } from "./layout-lateral.js";
 
 describe("os itens do prontuário", () => {
   const todos = g => g.flatMap(x => x.itens);
@@ -39,7 +39,8 @@ describe("os itens do prontuário", () => {
 describe("a alergia na barra do paciente", () => {
   it("lista cada alergia com a gravidade", () => {
     const r = textoDaAlergia({ estado: "com_alergia", itens: [{ rotulo: "Dipirona", gravidade: "moderada" }, { rotulo: "Penicilina" }] });
-    expect(r).toEqual({ tom: "alerta", texto: "Alergia: Dipirona (moderada), Penicilina" });
+    expect(r.tom).toBe("alerta");
+    expect(r.texto).toBe("Alergia: Dipirona (moderada), Penicilina");
   });
 
   it("negar alergia é um estado próprio", () => {
@@ -51,5 +52,31 @@ describe("a alergia na barra do paciente", () => {
     expect(r.tom).toBe("atencao");
     expect(r.texto).toMatch(/não avaliadas/);
     expect(textoDaAlergia(undefined).texto).toMatch(/não avaliadas/);
+  });
+});
+
+describe("🔴 alergia que veio só do texto do atendimento", () => {
+  it("sai marcada 'a confirmar' — a barra não apaga a diferença que a caixa antiga mostrava", () => {
+    const r = textoDaAlergia({ estado: "com_alergia", itens: [
+      { rotulo: "Dipirona", gravidade: "grave", fonte: "registro", quem: "Ana" },
+      { rotulo: "Látex", fonte: "legado" },
+    ] });
+    expect(r.texto).toBe("Alergia: Dipirona (grave), Látex — a confirmar");
+    expect(r.detalhe).toContain("registrado por Ana");
+    expect(r.detalhe).toContain("não confirmado");
+  });
+});
+
+describe("a linha do local na barra", () => {
+  it("junta só o que existe", () => {
+    expect(linhaDoLocal({ leito: "T-35", setor: "UTI", dias: 3, cid: "J18", motivo: "Pneumonia" }))
+      .toBe("leito T-35 · UTI · 3 dia(s) de internação · CID J18 · Pneumonia");
+    expect(linhaDoLocal({ leito: "T-35" })).toBe("leito T-35");
+    expect(linhaDoLocal()).toBe("");
+  });
+  it("🔴 dia zero aparece; dia desconhecido não vira 'NaN dia(s)'", () => {
+    expect(linhaDoLocal({ dias: 0 })).toBe("0 dia(s) de internação");
+    expect(linhaDoLocal({ dias: null })).toBe("");
+    expect(linhaDoLocal({ dias: NaN })).toBe("");
   });
 });
