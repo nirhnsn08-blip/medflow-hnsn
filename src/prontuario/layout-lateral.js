@@ -50,15 +50,40 @@ export function gruposDoProntuario({ contagens = {}, pendencias = {} } = {}) {
   ];
 }
 
-/** O texto da alergia para a barra do paciente: curto, mas sem esconder nada. */
+/**
+ * O texto da alergia para a barra do paciente: curto, mas sem esconder nada.
+ *
+ * ⚠️ A alergia que veio só do TEXTO do atendimento (`fonte: "legado"`) sai
+ * marcada "a confirmar". A caixa antiga do Paciente 360 marcava com um
+ * pontinho; a barra não pode perder a diferença entre o que foi registrado
+ * e o que alguém digitou no campo livre do PS.
+ */
 export function textoDaAlergia(alergia) {
   if (alergia?.estado === "com_alergia") {
     return {
       tom: "alerta",
-      texto: "Alergia: " + alergia.itens.map(a => a.rotulo + (a.gravidade ? ` (${a.gravidade})` : "")).join(", "),
+      texto: "Alergia: " + alergia.itens.map(a => a.rotulo
+        + (a.gravidade ? ` (${a.gravidade})` : "")
+        + (a.fonte === "legado" ? " — a confirmar" : "")).join(", "),
+      detalhe: alergia.itens.map(a => [a.rotulo, a.manifestacao, a.quem && `registrado por ${a.quem}`,
+        a.fonte === "legado" ? "do texto do atendimento, não confirmado" : null].filter(Boolean).join(" · ")).join("\n"),
     };
   }
   if (alergia?.estado === "nenhuma") return { tom: "ok", texto: "Nega alergias" };
   // "Sem registro" não é "não tem": a barra diz que ninguém perguntou.
   return { tom: "atencao", texto: "Alergias não avaliadas" };
+}
+
+/**
+ * A segunda linha da barra: onde o paciente está e por quê.
+ * Cada pedaço só entra se existir — "leito undefined" é pior que nada.
+ */
+export function linhaDoLocal({ leito, setor, dias, cid, motivo } = {}) {
+  return [
+    leito ? `leito ${leito}` : null,
+    setor || null,
+    Number.isFinite(dias) ? `${dias} dia(s) de internação` : null,
+    cid ? `CID ${cid}` : null,
+    motivo || null,
+  ].filter(Boolean).join(" · ");
 }
