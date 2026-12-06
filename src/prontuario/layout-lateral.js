@@ -41,6 +41,7 @@ export function gruposDoProntuario({ contagens = {}, pendencias = {} } = {}) {
     ] },
     { titulo: "Medicação", itens: [
       item("prescricao", "Prescrição"),
+      item("adep", "ADEP (24 h)"),
       item("reconciliacao", "Reconciliação"),
     ] },
     { titulo: "Histórico e saída", itens: [

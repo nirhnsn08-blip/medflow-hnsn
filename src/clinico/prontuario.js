@@ -181,6 +181,10 @@ export function checarAprazamento(horarios, administracoes, agora = new Date(), 
     return {
       horario: h,
       administrado,
+      // O instante da administração que cumpriu este horário — a ADEP usa
+      // para saber quais administrações NÃO cumpriram horário nenhum
+      // (dose extra), em vez de repetir aqui a regra de casamento.
+      administradoEm: administrado ? new Date(quando) : null,
       // administrado, porém fora da janela: o registro tem que preservar
       // essa informação — é dado de qualidade assistencial.
       administradoComAtraso: administrado && quando > alvo + toleranciaMin * 60000,

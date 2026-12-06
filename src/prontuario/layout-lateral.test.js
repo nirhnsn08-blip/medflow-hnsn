@@ -6,7 +6,7 @@ describe("os itens do prontuário", () => {
 
   it("todo item da lista abre uma tela que existe", () => {
     const chaves = todos(gruposDoProntuario()).map(i => i.chave);
-    expect(chaves.sort()).toEqual(["admissao", "alta", "escalas", "exames", "prescricao", "reconciliacao", "sae", "sinais", "timeline", "visao"]);
+    expect(chaves.sort()).toEqual(["adep", "admissao", "alta", "escalas", "exames", "prescricao", "reconciliacao", "sae", "sinais", "timeline", "visao"]);
   });
 
   it("🔴 nenhum item 'planejado' na tela: produto vendido não promete o que não abre", () => {
