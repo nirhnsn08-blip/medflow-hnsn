@@ -156,7 +156,7 @@ describe("a linha do item", () => {
 
   it("se necessário mostra a condição", () => {
     expect(resumoDoItem({ dose: "1 g", via: "EV", frequencia: "Se necessário (SN)", se_necessario: true, condicao_sos: "se dor" }))
-      .toBe("1 g · EV · Se necessário (SN) · SN: se dor");
+      .toBe("1 g · EV · SN: se dor");
   });
 
   it("o item antigo continua com a linha de sempre", () => {
@@ -194,6 +194,13 @@ describe("montar o item do formulário", () => {
     const r = montarItem(F({ medicamento_id: "7", dose_valor: "500" }), { medById: { 7: { nome: "Dipirona" } } });
     expect(r.item.volume_ml).toBeUndefined();
     expect(r.item.diluicao).toBeUndefined();
+  });
+
+  it("🔴 trocar de tipo não arrasta a via nem a frequência do anterior", () => {
+    // Gasoterapia → Cuidado deixava "INAL · Contínuo" num cuidado (caminhada de 06/12).
+    for (const t of ["medicamento", "dieta", "cuidado", "procedimento"]) {
+      expect(padraoDoTipo(t)).toEqual({ via: FORMULARIO_VAZIO.via, frequencia: FORMULARIO_VAZIO.frequencia });
+    }
   });
 
   it("oxigênio: contínuo, inalatório, com o dispositivo", () => {

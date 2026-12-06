@@ -328,8 +328,8 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
           )}
           {f.tipo !== "gasoterapia" && (
             <div>
-              <label style={lbl}>Via</label>
-              <select value={f.via} onChange={e => set("via", e.target.value)} style={inp}>
+              <label htmlFor="np-via" style={lbl}>Via</label>
+              <select id="np-via" value={f.via} onChange={e => set("via", e.target.value)} style={inp}>
                 {VIAS.map(v => <option key={v} value={v}>{v}</option>)}
               </select>
             </div>

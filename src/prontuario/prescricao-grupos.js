@@ -191,11 +191,18 @@ export const FORMULARIO_VAZIO = {
   o2_dispositivo: "cateter", o2_fluxo_l_min: "", o2_fio2: "", spo2_alvo: "",
 };
 
-/** O que cada tipo pede ao trocar no formulário — soro é EV e corre; O₂ é inalatório e contínuo. */
+/**
+ * O que cada tipo pede ao trocar no formulário — soro é EV e corre; O₂ é
+ * inalatório e contínuo; o resto volta ao padrão do formulário.
+ *
+ * 🔴 TODO TIPO DEVOLVE VIA E FREQUÊNCIA. Devolver {} para os outros deixava
+ * a via do anterior no lugar: trocar de Gasoterapia para Cuidado prescrevia
+ * "Compressa fria · INAL · contínuo" (visto na caminhada do demo, 06/12).
+ */
 export function padraoDoTipo(tipo) {
   if (tipo === "solucao") return { via: "EV", frequencia: "12/12h (2x)" };
   if (tipo === "gasoterapia") return { via: "INAL", frequencia: "Contínuo" };
-  return {};
+  return { via: FORMULARIO_VAZIO.via, frequencia: FORMULARIO_VAZIO.frequencia };
 }
 
 function minutosDo(f) {
@@ -297,8 +304,9 @@ export function resumoDoItem(item = {}) {
     const vaz = i.velocidade_infusao || textoDaVazao({ vazao_ml_h: i.vazao_ml_h });
     if (vaz) partes.push(vaz);
   }
+  // "Se necessário (SN) · SN: se dor" diz a mesma coisa duas vezes.
   if (i.continuo) partes.push("contínuo");
+  else if (i.se_necessario && i.condicao_sos) partes.push(`SN: ${i.condicao_sos}`);
   else if (i.frequencia) partes.push(i.frequencia);
-  if (i.se_necessario && i.condicao_sos) partes.push(`SN: ${i.condicao_sos}`);
   return partes.join(" · ");
 }

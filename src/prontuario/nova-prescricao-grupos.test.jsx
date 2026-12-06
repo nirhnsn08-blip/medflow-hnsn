@@ -92,6 +92,16 @@ describe("oxigênio", () => {
   });
 });
 
+describe("trocar de tipo", () => {
+  it("🔴 de Gasoterapia para Cuidado não leva a via INAL nem o Contínuo", () => {
+    abrir();
+    mudar("Tipo", "gasoterapia");
+    mudar("Tipo", "cuidado");
+    expect(screen.getByLabelText("Via").value).toBe("VO");
+    expect(screen.getByLabelText("Frequência").value).toBe("6/6h (4x)");
+  });
+});
+
 describe("se necessário", () => {
   it("pede a condição — e ela vai para o item", () => {
     abrir();
@@ -101,6 +111,7 @@ describe("se necessário", () => {
     mudar("Se necessário — quando?", "se T ≥ 37,8 °C");
     fireEvent.click(screen.getByText("+ Adicionar"));
     expect(document.body.textContent).toMatch(/SN: se T ≥ 37,8 °C/);
+    expect(document.body.textContent).not.toMatch(/Se necessário (SN) · SN/);
   });
 });
 
