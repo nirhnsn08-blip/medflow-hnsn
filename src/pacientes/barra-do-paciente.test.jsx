@@ -59,7 +59,7 @@ describe("🔴 a barra do Paciente 360", () => {
   });
 
   it("⚠️ com alergia registrada não oferece \"nega alergias\" — seria um registro contra os outros", async () => {
-    await abrir({ alergias: [{ id: 1, tipo: "medicamento", agente: "Dipirona", gravidade: "moderada", situacao: "ativa" }] });
+    await abrir({ alergias: [{ id: 1, prontuario: "T9035", tipo: "medicamento", agente: "Dipirona", gravidade: "moderada", situacao: "ativa" }] });
     expect(barras()[0].textContent).toContain("Alergia: Dipirona");
     expect(screen.getByText("+ Registrar alergia")).toBeTruthy();
     expect(screen.queryByText("Paciente nega alergias")).toBeNull();
