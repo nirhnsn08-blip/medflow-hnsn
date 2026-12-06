@@ -13,7 +13,7 @@
 --    Editar na mão faz a auditoria ficar cega ao módulo novo (já aconteceu
 --    duas vezes) e passar a reportar "tudo ok" sem olhar tabelas inteiras.
 --
--- Cobertura atual: 120 tabelas, 1975 colunas.
+-- Cobertura atual: 120 tabelas, 1976 colunas.
 -- ============================================================
 
 with
@@ -1332,6 +1332,7 @@ colunas(tabela, coluna, origem) as (values
   ('pep_episodios','cid_principal','pep-fase1'),
   ('pep_episodios','cid_secundarios','pep-fase1'),
   ('pep_episodios','criado_em','pep-fase1'),
+  ('pep_episodios','data_nascimento','episodio-data-nascimento'),
   ('pep_episodios','desfecho','pep-fase1'),
   ('pep_episodios','desfecho_detalhe','pep-fase1'),
   ('pep_episodios','especialidade','pep-fase1'),

@@ -26,6 +26,7 @@
   "migracao-documento-impressao-digital.sql": "e4871ca6dde6fb75",
   "migracao-enf-escalas-lpp.sql": "fe4d6104a58d6b63",
   "migracao-enf-sae.sql": "37f54496a2076463",
+  "migracao-episodio-data-nascimento.sql": "e7d84e18ac4869f9",
   "migracao-episodio-id-tipo.sql": "c2745995a9fe7c26",
   "migracao-farmacia-clinica-fase1.sql": "aaa9897ee5a1846f",
   "migracao-farmacia-clinica-fase2.sql": "54d101abb595f3ce",

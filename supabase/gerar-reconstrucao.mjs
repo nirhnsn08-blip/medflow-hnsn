@@ -355,6 +355,10 @@ const ORDEM = [
   // pep_prescricoes (pep-fase1) e políticas que usam pode_editar
   // (acesso-funcoes). Antes do rls-leitura, que recria a leitura dela igual.
   "migracao-pep-prescricao-rascunho.sql",
+  // Copia a data de nascimento para `pep_episodios`: precisa de
+  // `pacientes` (com `data_nascimento`, da migração de identificação) e do
+  // episódio, os dois já criados acima.
+  "migracao-episodio-data-nascimento.sql",
   // Por último de propósito: reescreve as políticas de SELECT de TODAS as
   // tabelas criadas acima — inclusive as da Laura, que subiram SEM RLS. Num
   // banco novo, é o que impede o hospital de nascer com a leitura aberta.
