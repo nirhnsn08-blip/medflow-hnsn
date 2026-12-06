@@ -59,6 +59,7 @@ const ORIGEM = {
   saePrescricaoItens: "enf_sae_prescricao_itens",
   saeChecagem: "enf_sae_checagem",
   aprazamentos: "pep_aprazamentos",
+  rascunhos: "pep_prescricao_rascunhos",
 };
 
 /**

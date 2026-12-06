@@ -1440,9 +1440,17 @@ export default function LeitosPage({ sb, currentUser, canEdit }) {
           const COR = { vermelho: "#f43f5e", laranja: "#fb923c", amarelo: "#f5b301", verde: "#34d399" };
           const th = { textAlign: "left", padding: "8px 12px", color: "var(--text-muted)", fontSize: 10.5, fontWeight: 700, textTransform: "uppercase", background: "var(--bg-2)", borderBottom: "1px solid var(--border)" };
           const td = { padding: "9px 12px", borderBottom: "1px solid var(--border)", fontSize: 13 };
-          const chip = e => e ? <span style={{ background: `${COR[e.nivel] || "#8891a5"}1f`, color: COR[e.nivel] || "#8891a5", border: `1px solid ${(COR[e.nivel] || "#8891a5")}66`, borderRadius: 999, padding: "1px 9px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{e.classificacao || e.score}</span> : <span style={{ color: "var(--text-muted)", fontSize: 11 }}>—</span>;
+          // "—" lia como "sem risco". A célula vazia diz o que é: não aplicada.
+          const chip = e => e ? <span style={{ background: `${COR[e.nivel] || "#8891a5"}1f`, color: COR[e.nivel] || "#8891a5", border: `1px solid ${(COR[e.nivel] || "#8891a5")}66`, borderRadius: 999, padding: "1px 9px", fontSize: 11, fontWeight: 700, whiteSpace: "nowrap" }}>{e.classificacao || e.score}</span> : <span style={{ color: "var(--text-muted)", fontSize: 11, fontStyle: "italic" }}>não aplicada</span>;
+          const semEscala = linhas.filter(r => r.semEscala).length;
           return (
             <div>
+              {semEscala > 0 && (
+                <div role="status" style={{ background: "#f5b3011a", border: "1px solid #f5b30166", borderLeft: "4px solid #f5b301", borderRadius: 10, padding: "10px 14px", marginBottom: 12, fontSize: 12.5, lineHeight: 1.5 }}>
+                  <strong>{semEscala === linhas.length ? "Nenhum leito ocupado tem escala de risco aplicada." : `${semEscala} de ${linhas.length} leitos ocupados sem nenhuma escala de risco aplicada.`}</strong>{" "}
+                  Sem escala, o risco é desconhecido — não baixo. Aplique Braden, Morse e flebite em <strong>Paciente 360 → Prontuário da internação → Escalas</strong>.
+                </div>
+              )}
               {ocup.length === 0 ? (
                 <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "1.5rem", textAlign: "center", color: "var(--text-muted)", fontSize: 13 }}>Nenhum leito ocupado — sem risco a mostrar.</div>
               ) : (
@@ -1451,12 +1459,16 @@ export default function LeitosPage({ sb, currentUser, canEdit }) {
                     <thead><tr>{["Leito", "Paciente", "Braden", "Morse", "Flebite", "Lesão por pressão"].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
                     <tbody>
                       {linhas.map(r => (
-                        <tr key={r.leito} style={{ boxShadow: `inset 3px 0 0 ${COR[r.pior] || "transparent"}` }}>
+                        <tr key={r.leito} style={{ boxShadow: `inset 3px 0 0 ${COR[r.pior] || (r.semEscala ? "#f5b301" : "transparent")}` }}>
                           <td style={{ ...td, fontWeight: 700 }}>{r.leito}{r.setor ? <span style={{ color: "var(--text-muted)", fontWeight: 400 }}> · {r.setor}</span> : ""}</td>
                           <td style={td}>{r.iniciais || "—"}{r.prontuario ? <span style={{ color: "var(--text-muted)", fontSize: 10.5, fontFamily: "JetBrains Mono, monospace" }}> · {r.prontuario}</span> : ""}</td>
-                          <td style={td}>{chip(r.braden)}</td>
-                          <td style={td}>{chip(r.morse)}</td>
-                          <td style={td}>{chip(r.flebite)}</td>
+                          {r.semEscala
+                            ? <td colSpan={3} style={{ ...td, color: "#f5b301", fontSize: 12, fontWeight: 600 }}>Nenhuma escala aplicada</td>
+                            : <>
+                                <td style={td}>{chip(r.braden)}</td>
+                                <td style={td}>{chip(r.morse)}</td>
+                                <td style={td}>{chip(r.flebite)}</td>
+                              </>}
                           <td style={td}>{r.lpp.total ? <span style={{ color: r.lpp.adquiridas ? "#f43f5e" : "#38bdf8", fontWeight: 700, fontSize: 11.5 }}>{r.lpp.adquiridas ? `${r.lpp.adquiridas} adquirida(s)` : `${r.lpp.total} (presente na adm.)`}</span> : <span style={{ color: "var(--text-muted)", fontSize: 11 }}>—</span>}</td>
                         </tr>
                       ))}
@@ -1464,7 +1476,7 @@ export default function LeitosPage({ sb, currentUser, canEdit }) {
                   </table>
                 </div>
               )}
-              <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 10, lineHeight: 1.5 }}>Última aplicação de cada escala por leito, ordenado do mais grave ao menos grave. As escalas são registradas no prontuário (Paciente 360 → Escalas). A LPP <strong>adquirida na unidade</strong> puxa o leito para o topo.</div>
+              <div style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 10, lineHeight: 1.5 }}>Última aplicação de cada escala por leito, ordenado do mais grave ao menos grave. As escalas são registradas no prontuário (Paciente 360 → Prontuário da internação → Escalas). A LPP <strong>adquirida na unidade</strong> puxa o leito para o topo; leito <strong>sem nenhuma escala</strong> vem logo depois do risco alto, porque risco não medido não é risco baixo.</div>
             </div>
           );
         })()}

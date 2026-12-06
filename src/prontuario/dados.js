@@ -62,7 +62,11 @@ export async function carregarProntuario(sb, prontuario) {
     // A data de nascimento alimenta as regras de criança e de idoso do motor
     // de alertas. Sem ela o contexto ia com `idade: null` fixo, e nenhuma das
     // duas disparava para paciente internado.
-    sb(`pacientes?prontuario=eq.${p}&select=prontuario,data_nascimento&limit=1`).catch(() => null),
+    // Os campos de NOME servem só para a barra do paciente exibir como o
+    // resto do sistema exibe (`comoExibir`: nome social primeiro, depois o de
+    // registro; a coluna `iniciais` é recuo). O prontuário já é do módulo
+    // `paciente`, que lê o cadastro.
+    sb(`pacientes?prontuario=eq.${p}&select=prontuario,data_nascimento,iniciais,nome_completo,nome_social&limit=1`).catch(() => null),
   ]);
   const paciente = listaLida(pacientes)[0] || null;
 
@@ -79,7 +83,7 @@ export async function carregarProntuario(sb, prontuario) {
              anotacoes: [], anamneses: [], reconciliacoes: [], reconciliacaoItens: [], sumarios: [],
              escalas: [], lpp: [], faixasEscalas: [],
              saeCatalogo: [], saeHistorico: [], saeDiagnosticos: [], saePrescricoes: [],
-             saePrescricaoItens: [], saeChecagem: [], aprazamentos: [] };
+             saePrescricaoItens: [], saeChecagem: [], aprazamentos: [], rascunhos: [] };
   }
 
   const e = ativo.id;
@@ -97,7 +101,7 @@ export async function carregarProntuario(sb, prontuario) {
   const [prescricoes, itens, eventos, administracoes, sinais, evolucoes, anotacoes, anamneses,
          reconciliacoes, reconciliacaoItens, sumarios, validacoesFarmacia, escalas, lpp, faixasEscalas,
          saeCatalogo, saeHistorico, saeDiagnosticos, saePrescricoes, saePrescricaoItens, saeChecagem,
-         aprazamentos] = await Promise.all([
+         aprazamentos, rascunhos] = await Promise.all([
     sb(`pep_prescricoes?episodio_id=eq.${e}&select=*&order=criado_em.desc`).catch(() => []),
     sb(`pep_prescricao_itens?episodio_id=eq.${e}&select=*&order=ordem`).catch(() => []),
     sb(`pep_prescricao_eventos?episodio_id=eq.${e}&select=*&order=criado_em`).catch(() => []),
@@ -134,6 +138,12 @@ export async function carregarProntuario(sb, prontuario) {
     // a grade precisa distinguir "não foi aprazado" de "não consegui ler"
     // antes de derivar horário. Derivar em cima de ignorância é inventar.
     sb(`pep_aprazamentos?episodio_id=eq.${e}&select=*&order=previsto_para`).catch(() => null),
+    // A prescrição "sem liberar" (12/2026). O RLS só devolve a de QUEM ESTÁ
+    // LOGADO — não há filtro de usuário aqui porque não precisa haver, e a
+    // tela não tem como pedir a de outra pessoa. `null` no `.catch`, como o
+    // aprazamento: "você não tem rascunho" e "não consegui ver se tem" são
+    // respostas diferentes, e a segunda não pode virar a primeira.
+    sb(`pep_prescricao_rascunhos?episodio_id=eq.${e}&select=*`).catch(() => null),
   ]);
 
   // 🔴 ERA UM ATALHO LOCAL, e o atalho escondia a origem: para o censo
@@ -160,6 +170,7 @@ export async function carregarProntuario(sb, prontuario) {
     // respostas diferentes — a primeira faz a tela derivar horário, e
     // derivar em cima de ignorância é inventar.
     aprazamentos: listaLida(aprazamentos),
+    rascunhos: listaLida(rascunhos),
   };
 }
 
@@ -347,6 +358,104 @@ export async function assinarPrescricao(sb, episodio, { itens, tipo, observacao,
     }))),
   });
   return prescricao;
+}
+
+// ── PRESCRIÇÃO "SEM LIBERAR" ────────────────────────────────
+//
+// O rascunho é a ÚNICA coisa da prescrição que se muda e se apaga — por
+// isso mora em tabela própria, que só o autor alcança (RLS, não a tela).
+// Ver supabase/migracao-pep-prescricao-rascunho.sql.
+
+/**
+ * Grava o rascunho: cria na primeira vez, atualiza nas seguintes.
+ *
+ * ⚠️ `base_prescricao_id` SÓ ENTRA NA CRIAÇÃO. É a prescrição vigente de
+ * quando o rascunho nasceu, e é com ela que a liberação confere se alguém
+ * liberou outra no meio. Regravá-la a cada "salvar" apagaria a pergunta.
+ *
+ * 🔴 CONFERE A LINHA DE VOLTA: o PostgREST responde 2xx com zero linhas
+ * quando o RLS filtra, e "rascunho salvo" que não salvou é trabalho perdido
+ * que o médico só descobre amanhã.
+ */
+export async function salvarRascunhoPrescricao(sb, episodio, { id = null, tipo, itens, observacao, baseId = null }) {
+  if (!sb) return { ok: false, erro: "Sem conexão com o banco." };
+  const campos = { tipo: tipo || "medica", itens: itens || [], observacao: observacao || null };
+  const r = id
+    ? await sb(`pep_prescricao_rascunhos?id=eq.${encodeURIComponent(id)}`, {
+        method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(campos) })
+    : await sb("pep_prescricao_rascunhos", {
+        method: "POST",
+        body: JSON.stringify({ ...campos, episodio_id: episodio.id, prontuario: episodio.prontuario,
+                               base_prescricao_id: baseId }),
+      });
+  const linha = Array.isArray(r) ? r[0] : null;
+  if (!linha?.id) {
+    return { ok: false, erro: "O rascunho NÃO foi salvo. O aviso vermelho no topo diz o motivo — costuma ser sessão expirada ou falta de permissão de escrita no prontuário." };
+  }
+  return { ok: true, rascunho: linha };
+}
+
+/** Joga o rascunho fora. Só o próprio — o RLS não alcança o de outra pessoa. */
+export async function descartarRascunhoPrescricao(sb, id) {
+  if (!sb || !id) return { ok: false, erro: "Nada para descartar." };
+  const r = await sb(`pep_prescricao_rascunhos?id=eq.${encodeURIComponent(id)}`, {
+    method: "DELETE", headers: { Prefer: "return=representation" } });
+  if (!Array.isArray(r)) return { ok: false, erro: "O rascunho NÃO foi descartado. O aviso vermelho no topo diz o motivo." };
+  return { ok: true };
+}
+
+/**
+ * Faz o rascunho passar a nascer da prescrição vigente de AGORA — depois que
+ * o autor viu a que outro profissional liberou no meio.
+ */
+export async function rebasearRascunhoPrescricao(sb, id, baseId) {
+  const r = await sb(`pep_prescricao_rascunhos?id=eq.${encodeURIComponent(id)}`, {
+    method: "PATCH", headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ base_prescricao_id: baseId ?? null }) });
+  return Array.isArray(r) && r.length === 1;
+}
+
+/** As prescrições do episódio como estão AGORA no banco (não as da tela). */
+export async function lerPrescricoesAgora(sb, episodioId) {
+  const r = await sb(`pep_prescricoes?episodio_id=eq.${encodeURIComponent(episodioId)}&select=*&order=criado_em.desc`).catch(() => null);
+  return listaLida(r);
+}
+
+/**
+ * LIBERA o rascunho: vira prescrição assinada, definitiva.
+ *
+ * Cabeçalho, itens e a remoção do rascunho acontecem NUMA TRANSAÇÃO no
+ * banco (`pep_liberar_prescricao`). Três chamadas daqui deixariam, na
+ * falha do meio, uma prescrição sem itens substituindo a de ontem — ou um
+ * rascunho de uma prescrição já liberada, pronto para ser liberado de novo.
+ *
+ * A assinatura (nome, conselho, registro) é o retrato do cadastro AGORA,
+ * congelado na prescrição (CFM 2.299/2021) — o mesmo que a assinatura
+ * direta fazia.
+ */
+export async function liberarPrescricao(sb, rascunho, user) {
+  if (!sb) return { ok: false, erro: "Sem conexão com o banco." };
+  const a = assinaturaDe(user);
+  const r = await sb("rpc/pep_liberar_prescricao", {
+    method: "POST",
+    body: JSON.stringify({
+      p_rascunho_id: rascunho.id,
+      p_prescritor_nome: a.profissional_nome,
+      p_conselho: a.conselho || null,
+      p_registro_conselho: a.registro_conselho || null,
+    }),
+  });
+  if (!r?.prescricao_id) {
+    return {
+      ok: false,
+      erro: "A liberação NÃO foi confirmada. Ela é feita de uma vez: ou a prescrição foi liberada inteira, ou nada mudou e o rascunho continua. Recarregue a prescrição e veja qual dos dois antes de tentar de novo — o aviso vermelho no topo diz o motivo.",
+    };
+  }
+  const esperados = Array.isArray(rascunho.itens) ? rascunho.itens.length : 0;
+  if (r.itens !== esperados) {
+    return { ok: false, erro: `A prescrição foi liberada com ${r.itens} de ${esperados} itens. Confira a prescrição antes de seguir.` };
+  }
+  return { ok: true, prescricaoId: r.prescricao_id };
 }
 
 /** Suspende/reativa/encerra um item — por EVENTO, nunca por update. */

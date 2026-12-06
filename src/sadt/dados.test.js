@@ -17,7 +17,7 @@ import {
   cancelarItem, contarSadtDoAtendimento, criarSadtPedido, lancarSadtResultado,
   loadSadtAnalitos, loadSadtCatalogo, loadSadtCriticos, loadSadtDoPaciente,
   loadSadtExamesPeriodo, loadSadtFilaPendente, loadSadtItens,
-  loadSadtPedidosDoAtendimento, loadSadtPedidosPorId, loadSadtPendentesPorAtendimento,
+  loadSadtPedidosDoAtendimento, loadSadtPedidosDoEpisodio, loadSadtPedidosPorId, loadSadtPendentesPorAtendimento,
   loadSadtResultados, marcarColetado, marcarVisto, upsertSadtAnalitoRemote,
   upsertSadtCatalogoRemote,
 } from "./dados.js";
@@ -362,5 +362,39 @@ describe("loadSadtDoPaciente", () => {
     const r = await loadSadtDoPaciente(sb, "P001", []);
     expect(r.resultados).toEqual([]);
     expect(sb.chamadas).toHaveLength(2);
+  });
+});
+
+describe("loadSadtPedidosDoEpisodio (o prontuário da internação)", () => {
+  it("🔴 lê o episódio E o atendimento de PS que o originou", async () => {
+    // O paciente sobe do PS com a gasometria pedida lá embaixo: a enfermaria
+    // precisa ver esse exame sem pedi-lo de novo.
+    const sb = espiao([{ id: 1 }]);
+    const r = await loadSadtPedidosDoEpisodio(sb, 42, 7);
+    expect(sb.chamadas[0].caminho).toContain("sadt_pedidos?or=(pep_episodio_id.eq.42,ps_atendimento_id.eq.7)");
+    expect(r).toHaveLength(1);
+  });
+
+  it("internação sem PS de origem lê só o episódio", async () => {
+    const sb = espiao([]);
+    await loadSadtPedidosDoEpisodio(sb, 42, null);
+    expect(sb.chamadas[0].caminho).toContain("or=(pep_episodio_id.eq.42)");
+    expect(sb.chamadas[0].caminho).not.toContain("ps_atendimento_id");
+  });
+
+  it("🔴 id que não é inteiro não vira filtro na URL", async () => {
+    const sb = espiao([]);
+    await loadSadtPedidosDoEpisodio(sb, 42, "7,prontuario.neq.x");
+    expect(sb.chamadas[0].caminho).not.toContain("prontuario.neq");
+    const sb2 = espiao([]);
+    const r = await loadSadtPedidosDoEpisodio(sb2, "1)", 7);
+    expect(sb2.chamadas).toHaveLength(0);
+    expect(naoDeuParaLer(r)).toBe(true);
+  });
+
+  it("🔴 sem episódio ou sem `sb` é FALHA, nunca 'zero exames'", async () => {
+    expect(naoDeuParaLer(await loadSadtPedidosDoEpisodio(espiao([]), null, 7))).toBe(true);
+    expect(naoDeuParaLer(await loadSadtPedidosDoEpisodio(null, 42, 7))).toBe(true);
+    expect(naoDeuParaLer(await loadSadtPedidosDoEpisodio(() => Promise.resolve(null), 42, 7))).toBe(true);
   });
 });

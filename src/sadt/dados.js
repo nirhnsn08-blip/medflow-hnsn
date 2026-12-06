@@ -65,6 +65,28 @@ export async function loadSadtPedidosDoAtendimento(sb, atendimentoId) {
   return listaLida(rows);
 }
 
+/**
+ * Os pedidos de exame de uma INTERNAÇÃO.
+ *
+ * 🔴 LÊ O EPISÓDIO E O ATENDIMENTO DE PS QUE O ORIGINOU. O paciente que
+ * sobe do PS chega com a gasometria e o hemograma pedidos lá embaixo; ler
+ * só `pep_episodio_id` faria o médico da enfermaria não ver o exame que
+ * motivou a internação — e pedi-lo de novo.
+ *
+ * ⚠️ Os ids vão para a URL: só passa inteiro. Um id que não é número não
+ * vira filtro; sem nenhum filtro válido, a resposta é a MARCA DE FALHA (não
+ * dá para saber), nunca "zero exames".
+ */
+export async function loadSadtPedidosDoEpisodio(sb, episodioId, psAtendimentoId) {
+  const inteiro = v => (v != null && /^\d+$/.test(String(v)) ? String(v) : null);
+  const ep = inteiro(episodioId), at = inteiro(psAtendimentoId);
+  if (!sb || !ep) return listaLida(null);
+  const filtros = [`pep_episodio_id.eq.${ep}`];
+  if (at) filtros.push(`ps_atendimento_id.eq.${at}`);
+  const rows = await sb(`sadt_pedidos?or=(${filtros.join(",")})&select=*&order=criado_em.desc`);
+  return listaLida(rows);
+}
+
 export async function loadSadtPedidosDoProntuario(sb, prontuario) {
   if (!sb || !prontuario) return listaLida(null);
   const rows = await sb(`sadt_pedidos?prontuario=eq.${encodeURIComponent(prontuario)}&select=*&order=criado_em.desc`);

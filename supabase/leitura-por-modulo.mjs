@@ -341,14 +341,21 @@ export function tabelasPorModulo(raiz) {
  * @param porModulo    de `tabelasPorModulo`
  * @param leitoresDeFn `(tabela) => string[]` — os módulos que podem ler
  * @param todos        o símbolo de "todos os autenticados"
+ * @param proprio      o símbolo de "a própria linha" (`user_id = auth.uid()`)
+ *
+ * ⚠️ Tabela de `@proprio` não é furo em módulo nenhum: a regra é de LINHA,
+ * não de módulo — cada um lê as próprias linhas de qualquer tela. É o
+ * rascunho de prescrição: a tela do prontuário lê o do médico logado, e só
+ * o dele, que é exatamente o que ela deve mostrar.
  */
-export function furosDeModulo(porModulo, leitoresDeFn, todos) {
+export function furosDeModulo(porModulo, leitoresDeFn, todos, proprio = null) {
   const furos = [];
   for (const [modulo, tabelas] of [...porModulo].sort()) {
     for (const tabela of [...tabelas].sort()) {
       const alvos = leitoresDeFn(tabela);
       if (!alvos) continue;                       // tabela fora do mapa
       if (alvos.includes(todos) || alvos.includes(modulo)) continue;
+      if (proprio && alvos.includes(proprio)) continue;
       furos.push(`${modulo} → ${tabela} (leem: ${alvos.join(", ")})`);
     }
   }

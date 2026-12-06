@@ -351,6 +351,10 @@ const ORDEM = [
   "migracao-perfis-executivo.sql",
   // Acrescenta colunas em `pep_aprazamentos`, que vem da pep-fase1.
   "migracao-aprazamento-cancelar.sql",
+  // A prescrição "sem liberar": tabela nova com FK para pep_episodios e
+  // pep_prescricoes (pep-fase1) e políticas que usam pode_editar
+  // (acesso-funcoes). Antes do rls-leitura, que recria a leitura dela igual.
+  "migracao-pep-prescricao-rascunho.sql",
   // Copia a data de nascimento para `pep_episodios`: precisa de
   // `pacientes` (com `data_nascimento`, da migração de identificação) e do
   // episódio, os dois já criados acima.

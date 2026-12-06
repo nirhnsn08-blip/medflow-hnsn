@@ -18,7 +18,7 @@
 --      antes do drop e restaurados no fim. Sem isso, todo mundo voltaria
 --      como "visualizador" e o admin perderia o acesso.
 --
--- CONTEÚDO: 116 scripts, na ordem em que rodaram no banco principal.
+-- CONTEÚDO: 117 scripts, na ordem em que rodaram no banco principal.
 -- ============================================================
 
 
@@ -87,11 +87,11 @@ alter default privileges in schema public
 
 
 -- ════════════════════════════════════════════════════════════
--- PARTE 3/4 — Estrutura (116 scripts na ordem cronológica)
+-- PARTE 3/4 — Estrutura (117 scripts na ordem cronológica)
 -- ════════════════════════════════════════════════════════════
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 01/116 — schema.sql
+-- │ 01/117 — schema.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- MedFlow HNSN — Schema do banco (Supabase / PostgreSQL)
@@ -1130,7 +1130,7 @@ alter table public.leitos
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 02/116 — migracao-registro-de-migracoes.sql
+-- │ 02/117 — migracao-registro-de-migracoes.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- REGISTRO DE MIGRAÇÕES — cada uma passa a se anotar ao rodar
@@ -1216,7 +1216,7 @@ FROM public.migracoes_aplicadas ORDER BY arquivo;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 03/116 — migracao-farmacia-faseA.sql
+-- │ 03/117 — migracao-farmacia-faseA.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia · Fase A (catálogo + estoque)
@@ -1326,7 +1326,7 @@ create trigger farm_movimento_trg before insert on public.farm_movimentos
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 04/116 — migracao-farmacia-seed.sql
+-- │ 04/117 — migracao-farmacia-seed.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia · classe terapêutica + catálogo inicial
@@ -1536,7 +1536,7 @@ where not exists (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 05/116 — migracao-farmacia-faseB.sql
+-- │ 05/117 — migracao-farmacia-faseB.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia · Fase B (prescrição estruturada + dispensação)
@@ -1577,7 +1577,7 @@ create index if not exists farm_mov_atend_idx on public.farm_movimentos (atendim
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 06/116 — migracao-farmacia-clinica-fase1.sql
+-- │ 06/117 — migracao-farmacia-clinica-fase1.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia Clínica · Fase 1 (motor de alertas + base clínica)
@@ -1702,7 +1702,7 @@ where lower(m.nome) = lower(v.nome);
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 07/116 — migracao-farmacia-clinica-fase2.sql
+-- │ 07/117 — migracao-farmacia-clinica-fase2.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia Clínica · Fase 2 (interações + incompatibilidade em Y)
@@ -1824,7 +1824,7 @@ where not exists (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 08/116 — migracao-farmacia-clinica-fase3.sql
+-- │ 08/117 — migracao-farmacia-clinica-fase3.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia Clínica · Fase 3 (ajuste renal/hepático)
@@ -1892,7 +1892,7 @@ where lower(m.nome) = lower(v.nome);
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 09/116 — migracao-farmacia-preparo.sql
+-- │ 09/117 — migracao-farmacia-preparo.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia · Fluxo de preparo (assinar→receber→preparo→pronto→retirada)
@@ -1926,7 +1926,7 @@ create policy farm_prep_delete on public.farm_preparo for delete to authenticate
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 10/116 — migracao-farmacia-custos.sql
+-- │ 10/117 — migracao-farmacia-custos.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia · Custos (custo unitário por medicamento)
@@ -1939,7 +1939,7 @@ alter table public.farm_medicamentos
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 11/116 — migracao-farmacia-nao-padronizados.sql
+-- │ 11/117 — migracao-farmacia-nao-padronizados.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia · Medicamentos NÃO padronizados (trazidos pela família)
@@ -1978,7 +1978,7 @@ create policy farm_naopad_delete on public.farm_nao_padronizados for delete to a
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 12/116 — migracao-farmacia-intervencoes.sql
+-- │ 12/117 — migracao-farmacia-intervencoes.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Farmácia · Intervenção farmacêutica (estilo NoHarm)
@@ -2017,7 +2017,7 @@ create policy farm_interv2_delete on public.farm_intervencoes for delete to auth
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 13/116 — migracao-leitos-kanban-metas.sql
+-- │ 13/117 — migracao-leitos-kanban-metas.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Giro de Leitos · Kanban de alta + Metas por setor + Motivo da espera
@@ -2046,7 +2046,7 @@ alter table public.solicitacoes
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 14/116 — migracao-leitos-saida-setor.sql
+-- │ 14/117 — migracao-leitos-saida-setor.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — Giro de Leitos · Setor na saída (permanência/giro POR SETOR)
@@ -2072,7 +2072,7 @@ update public.leitos_saidas s
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 15/116 — migracao-suprimentos-faseA.sql
+-- │ 15/117 — migracao-suprimentos-faseA.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS (Estoque & Compras) — Fase A
@@ -2210,7 +2210,7 @@ select table_name from information_schema.tables
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 16/116 — migracao-suprimentos-faseB.sql
+-- │ 16/117 — migracao-suprimentos-faseB.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — Fase B: requisições de materiais pelos setores
@@ -2262,7 +2262,7 @@ select table_name from information_schema.tables
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 17/116 — migracao-suprimentos-seed.sql
+-- │ 17/117 — migracao-suprimentos-seed.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — Seed do catálogo (~120 materiais comuns de hospital)
@@ -2418,7 +2418,7 @@ select categoria, count(*) as itens
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 18/116 — migracao-suprimentos-faseC.sql
+-- │ 18/117 — migracao-suprimentos-faseC.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — Fase C: pedidos de compra
@@ -2475,7 +2475,7 @@ select 'sup_pedidos ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 19/116 — migracao-suprimentos-inventario.sql
+-- │ 19/117 — migracao-suprimentos-inventario.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — Inventário cíclico + custo por entrada + código de barras
@@ -2537,7 +2537,7 @@ select 'inventario ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 20/116 — migracao-suprimentos-ponto-de-pedido.sql
+-- │ 20/117 — migracao-suprimentos-ponto-de-pedido.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — Ponto de pedido: prazo de entrega por fornecedor
@@ -2554,7 +2554,7 @@ select 'lead_time ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 21/116 — migracao-suprimentos-cotacao.sql
+-- │ 21/117 — migracao-suprimentos-cotacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — Cotação de compra (comparar preços entre fornecedores)
@@ -2602,7 +2602,7 @@ select 'sup_cotacoes ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 22/116 — migracao-ps-salas.sql
+-- │ 22/117 — migracao-ps-salas.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — Mapa de salas (Emergência / Observação / Sala Vermelha)
@@ -2651,7 +2651,7 @@ select 'ps_salas ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 23/116 — migracao-ps-salas-censo.sql
+-- │ 23/117 — migracao-ps-salas-censo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — estrutura real das vagas + regra de censo
@@ -2731,7 +2731,7 @@ select area,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 24/116 — migracao-ps-origem-elo.sql
+-- │ 24/117 — migracao-ps-origem-elo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — origem da chegada + elo forte PS → leito
@@ -2771,7 +2771,7 @@ select 'origem+elo ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 25/116 — migracao-ps-checagem-medicacao.sql
+-- │ 25/117 — migracao-ps-checagem-medicacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — checagem de medicação administrada
@@ -2824,7 +2824,7 @@ select 'checagem de medicação ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 26/116 — migracao-pep-fase1.sql
+-- │ 26/117 — migracao-pep-fase1.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTUÁRIO ELETRÔNICO DO PACIENTE (PEP) — Fase 1
@@ -3622,7 +3622,7 @@ order by t.table_name;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 27/116 — migracao-pep-acessos.sql
+-- │ 27/117 — migracao-pep-acessos.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PEP — REGISTRO DE ACESSO AO PRONTUÁRIO (quem abriu o de quem)
@@ -3688,7 +3688,7 @@ create policy pep_acessos_insert on public.pep_acessos
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 28/116 — migracao-pep-sinais-spo2.sql
+-- │ 28/117 — migracao-pep-sinais-spo2.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PEP — saturação e suporte de O₂ nos sinais vitais
@@ -3720,7 +3720,7 @@ alter table public.pep_sinais_vitais
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 29/116 — migracao-pep-categoria-profissional.sql
+-- │ 29/117 — migracao-pep-categoria-profissional.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PEP — CATEGORIA PROFISSIONAL E REGISTRO DE CONSELHO
@@ -3774,7 +3774,7 @@ create index if not exists profiles_categoria_idx on public.profiles (categoria)
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 30/116 — migracao-pep-perfis-update.sql
+-- │ 30/117 — migracao-pep-perfis-update.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PERFIS — permitir que o administrador classifique a equipe
@@ -3813,7 +3813,7 @@ create policy profiles_update_admin on public.profiles
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 31/116 — migracao-pep-fase3.sql
+-- │ 31/117 — migracao-pep-fase3.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PEP — FASE 3: RECONCILIAÇÃO MEDICAMENTOSA E SUMÁRIO DE ALTA
@@ -4123,7 +4123,7 @@ order by c.relname;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 32/116 — migracao-perfis-acesso.sql
+-- │ 32/117 — migracao-perfis-acesso.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PERFIS DE ACESSO — o cargo vira um pacote de permissões
@@ -4426,7 +4426,7 @@ select p.chave, p.nome, count(pp.modulo) as modulos,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 33/116 — migracao-acesso-funcoes.sql
+-- │ 33/117 — migracao-acesso-funcoes.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — AS FUNÇÕES DE PERMISSÃO (leitura e escrita por módulo)
@@ -4580,7 +4580,7 @@ select item, case when ok then '✅' else '❌' end as situacao from (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 34/116 — migracao-leitos-nir-regulacao.sql
+-- │ 34/117 — migracao-leitos-nir-regulacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- GIRO DE LEITOS — Regulação (NIR): rastro do "quem pegou o caso"
@@ -4621,7 +4621,7 @@ select 'regulação NIR ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 35/116 — migracao-suprimentos-aprovacao.sql
+-- │ 35/117 — migracao-suprimentos-aprovacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — Aprovação de pedidos de compra pela matriz
@@ -4656,7 +4656,7 @@ select 'aprovação de compras ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 36/116 — migracao-ps-comorbidades.sql
+-- │ 36/117 — migracao-ps-comorbidades.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — Comorbidades na triagem
@@ -4682,7 +4682,7 @@ select 'comorbidades ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 37/116 — migracao-ps-triagem-tipo.sql
+-- │ 37/117 — migracao-ps-triagem-tipo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — Tipo de triagem (Adulto / Obstétrica / Pediátrica)
@@ -4718,7 +4718,7 @@ select 'triagem_tipo ok' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 38/116 — migracao-ps-faixas-pediatricas.sql
+-- │ 38/117 — migracao-ps-faixas-pediatricas.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — Faixas pediátricas de referência (Triagem Fase 3, peds)
@@ -4787,7 +4787,7 @@ select 'ps_faixas_pediatricas ok — ' || count(*) || ' faixas' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 39/116 — migracao-ps-faixas-obstetricas.sql
+-- │ 39/117 — migracao-ps-faixas-obstetricas.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PRONTO-SOCORRO — Critérios obstétricos de risco (Triagem Fase 3, obstétrica)
@@ -4853,7 +4853,7 @@ select 'ps_faixas_obstetricas ok — ' || count(*) || ' regras' as resultado
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 40/116 — migracao-enf-escalas-lpp.sql
+-- │ 40/117 — migracao-enf-escalas-lpp.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- ENFERMAGEM — Escalas de risco + Lesão por Pressão (Tier 1, Fase 1a)
@@ -4980,7 +4980,7 @@ select 'enf: escalas/lpp/faixas ok — ' || count(*) || ' cortes semeados' as re
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 41/116 — migracao-enf-sae.sql
+-- │ 41/117 — migracao-enf-sae.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- ENFERMAGEM — SAE / Processo de Enfermagem (Tier 1, Fase 1b)
@@ -5196,7 +5196,7 @@ select 'enf SAE: catálogo semeado — ' || count(*) || ' itens (' ||
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 42/116 — migracao-pacientes-identificacao.sql
+-- │ 42/117 — migracao-pacientes-identificacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- IDENTIFICAÇÃO DO PACIENTE — conteúdo mínimo do prontuário
@@ -5390,7 +5390,7 @@ from public.pacientes;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 43/116 — migracao-atendimento-recepcao.sql
+-- │ 43/117 — migracao-atendimento-recepcao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- ATENDIMENTO / RECEPÇÃO — a porta de entrada do hospital
@@ -5728,7 +5728,7 @@ select last_value as ultimo_prontuario_emitido from public.prontuario_seq;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 44/116 — migracao-atendimento-fk.sql
+-- │ 44/117 — migracao-atendimento-fk.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- ATENDIMENTO — A TRAVA (chave estrangeira ps_atendimentos → pacientes)
@@ -5837,7 +5837,7 @@ select exists (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 45/116 — migracao-nsp-incidentes.sql
+-- │ 45/117 — migracao-nsp-incidentes.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- NSP — Núcleo de Segurança do Paciente (Fase 2a): notificação de incidentes
@@ -5927,7 +5927,7 @@ select 'NSP: nsp_incidentes + nsp_incidente_eventos ok' as resultado;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 46/116 — migracao-atendimento-fase2.sql
+-- │ 46/117 — migracao-atendimento-fase2.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- ATENDIMENTO FASE 2 — A FICHA: quem paga, que tipo, para onde
@@ -6234,7 +6234,7 @@ select 'dominios cadastrados pelo hospital', count(*)::text from public.at_domin
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 47/116 — migracao-atendimento-agenda.sql
+-- │ 47/117 — migracao-atendimento-agenda.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- AGENDA DO AMBULATÓRIO — grade, marcação e o painel do dia
@@ -6456,7 +6456,7 @@ select 'trava de vaga unica instalada', (exists (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 48/116 — migracao-nsp-rca-plano.sql
+-- │ 48/117 — migracao-nsp-rca-plano.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- NSP — Análise de causa raiz (RCA) + Plano de ação (Fase 2b)
@@ -6533,7 +6533,7 @@ select 'NSP: nsp_rca + nsp_acoes ok' as resultado;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 49/116 — migracao-atendimento-ciclo.sql
+-- │ 49/117 — migracao-atendimento-ciclo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- CICLO DE VIDA DO ATENDIMENTO — cancelamento com rastro
@@ -6620,7 +6620,7 @@ select 'atendimentos cancelados ate agora', count(*)::text
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 50/116 — migracao-nsp-metas.sql
+-- │ 50/117 — migracao-nsp-metas.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- NSP — Indicadores automáticos + 6 Metas Internacionais (Fase 2c)
@@ -6695,7 +6695,7 @@ select 'NSP: nsp_meta_faixas (' || (select count(*) from public.nsp_meta_faixas)
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 51/116 — migracao-nsp-protocolos.sql
+-- │ 51/117 — migracao-nsp-protocolos.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- NSP — Protocolos gerenciados de segurança (Fase 2d)
@@ -6753,7 +6753,7 @@ values ('migracao-nsp-protocolos.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 52/116 — migracao-atendimento-responsavel.sql
+-- │ 52/117 — migracao-atendimento-responsavel.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- RESPONSÁVEL DO EPISÓDIO — quem consente e quem recebe a alta
@@ -6921,7 +6921,7 @@ select 'politicas RLS (esperado 2)', count(*)::text
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 53/116 — migracao-atendimento-faturamento.sql
+-- │ 53/117 — migracao-atendimento-faturamento.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FATURAMENTO — a conta do atendimento (fundação)
@@ -7165,7 +7165,7 @@ select 'politicas RLS (esperado 4)', count(*)::text
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 54/116 — migracao-faturamento-glosas.sql
+-- │ 54/117 — migracao-faturamento-glosas.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FATURAMENTO — A GLOSA RECEBIDA E O RECURSO
@@ -7361,7 +7361,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 55/116 — migracao-glosas-rls.sql
+-- │ 55/117 — migracao-glosas-rls.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- RLS DA at_glosas — o passo 2 de 2
@@ -7474,7 +7474,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 56/116 — migracao-faturamento-repasses.sql
+-- │ 56/117 — migracao-faturamento-repasses.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FATURAMENTO — O REPASSE (o dinheiro que ENTROU)
@@ -7663,7 +7663,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 57/116 — migracao-faturamento-precos.sql
+-- │ 57/117 — migracao-faturamento-precos.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FATURAMENTO — PREÇO POR CONVÊNIO, COM VIGÊNCIA
@@ -7876,7 +7876,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 58/116 — migracao-faturamento-modulo.sql
+-- │ 58/117 — migracao-faturamento-modulo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FATURAMENTO VIRA MÓDULO PRÓPRIO
@@ -8021,7 +8021,7 @@ order by 1, 2;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 59/116 — migracao-ambulatorio-especialidades.sql
+-- │ 59/117 — migracao-ambulatorio-especialidades.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- AS ESPECIALIDADES DO AMBULATÓRIO SAEM DO CÓDIGO E VÃO PARA O CADASTRO
@@ -8131,7 +8131,7 @@ order by 1, 2;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 60/116 — migracao-nsp-capacitacoes.sql
+-- │ 60/117 — migracao-nsp-capacitacoes.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- NSP — Capacitações em segurança do paciente (Fase 2d)
@@ -8174,7 +8174,7 @@ select 'NSP: nsp_capacitacoes ok' as resultado;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 61/116 — migracao-nsp-comunicados.sql
+-- │ 61/117 — migracao-nsp-comunicados.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- NSP — Comunicação / mural de segurança (Fase 2d)
@@ -8215,7 +8215,7 @@ select 'NSP: nsp_comunicados ok' as resultado;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 62/116 — migracao-protocolos.sql
+-- │ 62/117 — migracao-protocolos.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PROTOCOLOS CLÍNICOS GERENCIADOS (Tier 1 — Fase 3a: Sepse)
@@ -8342,7 +8342,7 @@ select 'PROTOCOLOS: prot_catalogo + prot_setor + prot_ativacoes + prot_bundle_it
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 63/116 — migracao-protocolos-iam.sql
+-- │ 63/117 — migracao-protocolos-iam.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PROTOCOLOS CLÍNICOS — Fase 3b: Dor torácica / IAM (seed do template)
@@ -8379,7 +8379,7 @@ select 'PROTOCOLOS 3b: template IAM ok — ' || (select count(*) from public.pro
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 64/116 — migracao-protocolos-avc.sql
+-- │ 64/117 — migracao-protocolos-avc.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- PROTOCOLOS CLÍNICOS — Fase 3c: AVC (seed do template)
@@ -8419,7 +8419,7 @@ select 'PROTOCOLOS 3c: template AVC ok — ' || (select count(*) from public.pro
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 65/116 — migracao-protocolos-tev.sql
+-- │ 65/117 — migracao-protocolos-tev.sql
 -- └────────────────────────────────────────────────────────────
 -- ===========================================================
 -- PROTOCOLOS CLINICOS -- Fase 3d: TEV / profilaxia (seed do template)
@@ -8461,7 +8461,7 @@ select count(*) as tev_templates from public.prot_catalogo where chave = 'tev';
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 66/116 — migracao-perfis-nsp.sql
+-- │ 66/117 — migracao-perfis-nsp.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SEGURANÇA DO PACIENTE ENTRA NOS PERFIS ASSISTENCIAIS
@@ -8553,7 +8553,7 @@ select pa.chave as perfil,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 67/116 — migracao-sigtap.sql
+-- │ 67/117 — migracao-sigtap.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SIGTAP — tabela de procedimentos do SUS (Tier 1 — Fase 4: Faturamento)
@@ -8836,7 +8836,7 @@ select 'SIGTAP: sigtap_procedimentos ok — '
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 68/116 — migracao-sigtap-valores.sql
+-- │ 68/117 — migracao-sigtap-valores.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — SIGTAP: valores, permanência e CID REAIS (SIH-SUS)
@@ -9095,7 +9095,7 @@ from public.sigtap_procedimentos where competencia = '2026-08';
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 69/116 — migracao-perfis-faturamento.sql
+-- │ 69/117 — migracao-perfis-faturamento.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- GRANTS DO MÓDULO FATURAMENTO — migração avulsa (Tier 1 — Fase 4)
@@ -9126,7 +9126,7 @@ select 'FATURAMENTO: grants do módulo aplicados — '
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 70/116 — migracao-perfis-auditoria-diretor.sql
+-- │ 70/117 — migracao-perfis-auditoria-diretor.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- AUDITORIA: DIRETOR TÉCNICO PASSA A SÓ CONSULTAR A TRILHA
@@ -9164,7 +9164,7 @@ select perfil_chave, modulo, nivel,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 71/116 — migracao-suprimentos-integridade.sql
+-- │ 71/117 — migracao-suprimentos-integridade.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — integridade do saldo (travas duras no banco)
@@ -9319,7 +9319,7 @@ select 'trigger anti-exclusao do kardex',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 72/116 — migracao-suprimentos-ajuste-estorno.sql
+-- │ 72/117 — migracao-suprimentos-ajuste-estorno.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — ajuste de inventário rastreável e estorno com vínculo
@@ -9502,7 +9502,7 @@ select 'politica de desfecho da contagem',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 73/116 — migracao-suprimentos-unidade-compra.sql
+-- │ 73/117 — migracao-suprimentos-unidade-compra.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — unidade de compra × unidade de consumo
@@ -9587,7 +9587,7 @@ select 'materiais no total (todos com fator 1 = comportamento de antes)',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 74/116 — migracao-auditoria-atribuivel.sql
+-- │ 74/117 — migracao-auditoria-atribuivel.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- AUDITORIA — trilha atribuível e consultável
@@ -9686,7 +9686,7 @@ select 'registros ja atribuidos a uma conta (zero agora, e esperado)',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 75/116 — migracao-suprimentos-alcada.sql
+-- │ 75/117 — migracao-suprimentos-alcada.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SUPRIMENTOS — alçada de aprovação de compra
@@ -9792,7 +9792,7 @@ select 'alcada configurada (0 = desligada, e o esperado agora)',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 76/116 — migracao-pacientes-busca.sql
+-- │ 76/117 — migracao-pacientes-busca.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — BUSCA DE PACIENTE POR NOME (aditiva, sem destruir nada)
@@ -9969,7 +9969,7 @@ select 'linhas com nome_busca preenchido',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 77/116 — migracao-agenda-vaga-por-profissional.sql
+-- │ 77/117 — migracao-agenda-vaga-por-profissional.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — A VAGA É DO PROFISSIONAL, NÃO DA ESPECIALIDADE
@@ -10121,7 +10121,7 @@ select 'agendamentos vivos SEM profissional (caem na especialidade)',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 78/116 — migracao-agenda-confirmacao.sql
+-- │ 78/117 — migracao-agenda-confirmacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — CONFIRMAÇÃO DA VÉSPERA E MOTIVO DA FALTA
@@ -10263,7 +10263,7 @@ select 'indice antigo por especialidade',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 79/116 — migracao-pacientes-nacionalidade-etnia.sql
+-- │ 79/117 — migracao-pacientes-nacionalidade-etnia.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — PACIENTE ESTRANGEIRO E ETNIA INDÍGENA
@@ -10391,7 +10391,7 @@ select 'nenhum CHECK novo em pacientes',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 80/116 — migracao-agenda-remarcacao.sql
+-- │ 80/117 — migracao-agenda-remarcacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — REMARCAÇÃO COM VÍNCULO
@@ -10537,7 +10537,7 @@ select 'agendamentos ja remarcados',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 81/116 — migracao-pacientes-obito.sql
+-- │ 81/117 — migracao-pacientes-obito.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — O ÓBITO CHEGA AO CADASTRO
@@ -10750,7 +10750,7 @@ select 'destes, quantos tinham consulta MARCADA a partir de hoje',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 82/116 — migracao-pacientes-recem-nascido.sql
+-- │ 82/117 — migracao-pacientes-recem-nascido.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — O RECÉM-NASCIDO ENTRA NO SISTEMA
@@ -10908,7 +10908,7 @@ select 'DNVs repetidas (tem que ser 0)',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 83/116 — migracao-pacientes-municipio-ibge.sql
+-- │ 83/117 — migracao-pacientes-municipio-ibge.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- CÓDIGO IBGE DO MUNICÍPIO DE RESIDÊNCIA
@@ -10964,7 +10964,7 @@ values ('migracao-pacientes-municipio-ibge.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 84/116 — migracao-faturamento-remessa.sql
+-- │ 84/117 — migracao-faturamento-remessa.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- REMESSA TRANSMITIDA — quem, quando, e sob qual protocolo
@@ -11047,7 +11047,7 @@ values ('migracao-faturamento-remessa.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 85/116 — migracao-pacientes-unificacao.sql
+-- │ 85/117 — migracao-pacientes-unificacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- UNIFICAÇÃO DE PRONTUÁRIO — ligar duas fichas da mesma pessoa
@@ -11174,7 +11174,7 @@ values ('migracao-pacientes-unificacao.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 86/116 — migracao-farmacia-preparo-exige-baixa.sql
+-- │ 86/117 — migracao-farmacia-preparo-exige-baixa.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A PRESCRIÇÃO SÓ FICA "PRONTA" SE SAIU DO ESTOQUE
@@ -11281,7 +11281,7 @@ values ('migracao-farmacia-preparo-exige-baixa.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 87/116 — migracao-farmacia-lote-vencido.sql
+-- │ 87/117 — migracao-farmacia-lote-vencido.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- LOTE VENCIDO NÃO VAI PARA O PACIENTE
@@ -11367,7 +11367,7 @@ values ('migracao-farmacia-lote-vencido.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 88/116 — migracao-pep-episodio-retroativo.sql
+-- │ 88/117 — migracao-pep-episodio-retroativo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- ABRE O EPISÓDIO DE QUEM JÁ ESTÁ INTERNADO
@@ -11444,7 +11444,7 @@ values ('migracao-pep-episodio-retroativo.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 89/116 — migracao-episodio-id-tipo.sql
+-- │ 89/117 — migracao-episodio-id-tipo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- `episodio_id` DAS TABELAS DE ENFERMAGEM: uuid → bigint
@@ -11541,7 +11541,7 @@ values ('migracao-episodio-id-tipo.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 90/116 — migracao-farmacia-estorno-inventario.sql
+-- │ 90/117 — migracao-farmacia-estorno-inventario.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FARMÁCIA — estorno com vínculo e inventário cíclico
@@ -11757,7 +11757,7 @@ select 'migracao anotada no registro',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 91/116 — migracao-scih-germes-seed.sql
+-- │ 91/117 — migracao-scih-germes-seed.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- SCIH — base de germes inicial
@@ -11847,7 +11847,7 @@ from public.scih_germes;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 92/116 — migracao-maternidade-fase0.sql
+-- │ 92/117 — migracao-maternidade-fase0.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- MATERNIDADE — FASE 0: a fundação de dados
@@ -12166,7 +12166,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 93/116 — migracao-perfis-maternidade.sql
+-- │ 93/117 — migracao-perfis-maternidade.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- MATERNIDADE ENTRA NOS PERFIS — a porta do módulo no menu
@@ -12238,7 +12238,7 @@ values ('migracao-perfis-maternidade.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 94/116 — migracao-maternidade-partograma.sql
+-- │ 94/117 — migracao-maternidade-partograma.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- MATERNIDADE — PARTOGRAMA: os toques ao longo do trabalho de parto
@@ -12389,7 +12389,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 95/116 — migracao-maternidade-parto.sql
+-- │ 95/117 — migracao-maternidade-parto.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- MATERNIDADE — PARTO & CESÁREA: o registro do nascimento
@@ -12550,7 +12550,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 96/116 — migracao-maternidade-recem-nascido.sql
+-- │ 96/117 — migracao-maternidade-recem-nascido.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- MATERNIDADE — RECÉM-NASCIDO: a avaliação clínica do bebê
@@ -12699,7 +12699,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 97/116 — migracao-maternidade-alojamento.sql
+-- │ 97/117 — migracao-maternidade-alojamento.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- MATERNIDADE — ALOJAMENTO CONJUNTO: a evolução do binômio
@@ -12897,7 +12897,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 98/116 — migracao-alertas-peso-gestacao.sql
+-- │ 98/117 — migracao-alertas-peso-gestacao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FARMÁCIA CLÍNICA — RISCO NA GESTAÇÃO E DOSE MÁXIMA POR KG
@@ -12962,7 +12962,7 @@ reset valentrax.quem;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 99/116 — migracao-farmacia-hospital.sql
+-- │ 99/117 — migracao-farmacia-hospital.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- FARMÁCIA DO HOSPITAL — internação, validação, controlados e devolução
@@ -13419,7 +13419,7 @@ select item, case when ok then '✅' else '❌' end as situacao from (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 100/116 — migracao-descricao-aux-farmacia.sql
+-- │ 100/117 — migracao-descricao-aux-farmacia.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- AUXILIAR DE FARMÁCIA: a descrição do perfil passou a mentir
@@ -13474,7 +13474,7 @@ from (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 101/116 — migracao-correcao-desfecho.sql
+-- │ 101/117 — migracao-correcao-desfecho.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- CORRIGIR O DESFECHO — por registro novo, nunca por edição
@@ -13719,7 +13719,7 @@ select item, case when ok then '✅' else '❌' end as situacao from (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 102/116 — migracao-correcao-desfecho-corrida.sql
+-- │ 102/117 — migracao-correcao-desfecho-corrida.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A RECUSA POR CORRIDA NÃO FUNCIONAVA — e só o banco real mostrou
@@ -13896,7 +13896,7 @@ select item, case when ok then '✅' else '❌' end as situacao from (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 103/116 — migracao-cirurgia-segura-registro.sql
+-- │ 103/117 — migracao-cirurgia-segura-registro.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- CIRURGIA SEGURA VIRA REGISTRO, E NÃO UM BOOLEANO
@@ -14222,7 +14222,7 @@ select item, case when ok then '✅' else '❌' end as situacao from (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 104/116 — migracao-cirurgia-paciente-equipe-codigo.sql
+-- │ 104/117 — migracao-cirurgia-paciente-equipe-codigo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A CIRURGIA PASSA A TER PACIENTE, EQUIPE E CÓDIGO
@@ -14547,7 +14547,7 @@ select item, case when ok then '✅' else '❌' end as situacao from (
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 105/116 — migracao-cirurgia-elo-atendimento.sql
+-- │ 105/117 — migracao-cirurgia-elo-atendimento.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A CIRURGIA PASSA A SABER DE QUE ATENDIMENTO ELA É
@@ -14699,7 +14699,7 @@ select count(*) filter (where ps_atendimento_id is not null) as ligadas,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 106/116 — migracao-cirurgia-descricao.sql
+-- │ 106/117 — migracao-cirurgia-descricao.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A DESCRIÇÃO CIRÚRGICA — o documento que a lei nomeia e que não existia
@@ -15091,7 +15091,7 @@ select count(*) filter (where descricao_em is not null) as com_descricao,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 107/116 — migracao-cirurgia-anestesia-rpa.sql
+-- │ 107/117 — migracao-cirurgia-anestesia-rpa.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A FICHA ANESTÉSICA E A ALTA DA RPA COM ESCORE
@@ -15555,7 +15555,7 @@ select count(*) filter (where anestesia_em is null
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 108/116 — migracao-cirurgia-opme.sql
+-- │ 108/117 — migracao-cirurgia-opme.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- OPME COM LOTE: EM QUEM FOI IMPLANTADO
@@ -15895,7 +15895,7 @@ select count(*) filter (where btrim(coalesce(opme, '')) <> '' and opme_em is nul
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 109/116 — migracao-sadt-exames.sql
+-- │ 109/117 — migracao-sadt-exames.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- EXAMES (SADT): O PEDIDO E O RESULTADO DEIXAM DE SER TEXTO LIVRE
@@ -16442,7 +16442,7 @@ select (select count(*) from public.ps_registros where tipo = 'exame')     as ex
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 110/116 — migracao-sadt-catalogo-seed.sql
+-- │ 110/117 — migracao-sadt-catalogo-seed.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- CATÁLOGO DE EXAMES E ANALITOS — A CARGA INICIAL
@@ -16844,7 +16844,7 @@ select c.nome as exame, a.nome as analito, a.unidade,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 111/116 — migracao-tiss-guias.sql
+-- │ 111/117 — migracao-tiss-guias.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- TISS: A GUIA EXISTE
@@ -17236,7 +17236,7 @@ select nome,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 112/116 — migracao-documento-impressao-digital.sql
+-- │ 112/117 — migracao-documento-impressao-digital.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A IMPRESSÃO DIGITAL DO DOCUMENTO
@@ -17581,7 +17581,7 @@ select 'sadt_resultados',
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 113/116 — migracao-perfis-executivo.sql
+-- │ 113/117 — migracao-perfis-executivo.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- TORRE DE COMANDO ENTRA NOS PERFIS — a porta do painel executivo
@@ -17679,7 +17679,7 @@ values ('migracao-perfis-executivo.sql') on conflict do nothing;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 114/116 — migracao-aprazamento-cancelar.sql
+-- │ 114/117 — migracao-aprazamento-cancelar.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- CANCELAR UMA DOSE APRAZADA, SEM APAGÁ-LA
@@ -18042,7 +18042,278 @@ select count(*) as aprazamentos_ja_existentes from public.pep_aprazamentos;
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 115/116 — migracao-episodio-data-nascimento.sql
+-- │ 115/117 — migracao-pep-prescricao-rascunho.sql
+-- └────────────────────────────────────────────────────────────
+-- ═══════════════════════════════════════════════════════════
+-- PRESCRIÇÃO DA INTERNAÇÃO: "SEM LIBERAR" × "LIBERADA"
+--
+-- Saiu da auditoria de telas de 03/12/2026 (Valentrax × Tasy). No Tasy a
+-- prescrição tem dois estados: enquanto o médico monta, ela está "sem
+-- liberar" — só ele vê, pode mudar, pode jogar fora; ao liberar, vira
+-- registro definitivo, que não se edita nem se apaga, só se inativa.
+-- O Valentrax já tinha a segunda metade (`pep_prescricoes` é append-only)
+-- e não tinha a primeira: a prescrição era montada só na memória da tela
+-- e assinada direto. Fechar a aba, trocar de item, a sessão cair — e tudo
+-- o que foi montado se perdia.
+--
+-- 💡 POR QUE UMA TABELA À PARTE, E NÃO UMA LINHA SEM `assinada_em`
+--
+--   · `pep_prescricoes` e `pep_prescricao_itens` não têm UPDATE nem DELETE,
+--     de propósito. Rascunho é exatamente o que se muda e se joga fora.
+--   · Todo mundo que lê essas tabelas (farmácia, aprazamento, Paciente 360,
+--     alta) lê com a premissa de que o que está lá FOI PRESCRITO. Uma linha
+--     de rascunho ali apareceria na fila de dispensação de alguém.
+--   · "Só o autor vê" é regra de LINHA. Numa tabela própria ela vira uma
+--     política simples (`user_id = auth.uid()`) — no banco, não na tela.
+--
+-- 💡 POR QUE LIBERAR É UMA FUNÇÃO, E NÃO TRÊS CHAMADAS
+--
+-- Liberar é: gravar o cabeçalho, gravar os itens, apagar o rascunho. Três
+-- chamadas HTTP não têm transação entre si. Se a terceira falha, sobra um
+-- rascunho de uma prescrição que já foi liberada — e quem o reabre libera
+-- de novo, em dobro. Se a segunda falha, sobra uma prescrição liberada sem
+-- itens, que substitui a de ontem e deixa o paciente sem prescrição. A
+-- função faz as três de uma vez: ou tudo vale, ou nada muda.
+--
+-- 🔴 E ELA RECUSA LIBERAR EM CIMA DE PRESCRIÇÃO QUE NINGUÉM REVISOU.
+-- Um rascunho nasce em cima da prescrição vigente daquele momento
+-- (`base_prescricao_id`). Se, enquanto ele estava aberto, outro
+-- profissional liberou uma prescrição nova, liberar o rascunho
+-- substituiria a do colega sem que o autor a tivesse visto. A função
+-- confere e recusa; a tela mostra a prescrição nova e pede revisão.
+--
+-- 🔒 QUEM PODE: o rascunho é de quem o escreveu (`user_id`, carimbado pelo
+-- banco com `auth.uid()`), e gravar exige escrita no módulo `paciente` — o
+-- mesmo de `pep_prescricoes`. A função é `security invoker`: as políticas
+-- de `pep_prescricoes` e `pep_prescricao_itens` continuam valendo para quem
+-- libera, exatamente como na assinatura direta.
+--
+-- ADITIVA. IDEMPOTENTE. Não toca em nenhuma tabela existente.
+--
+-- COMO DESFAZER:
+--   drop function if exists public.pep_liberar_prescricao(bigint, text, text, text);
+--   drop table if exists public.pep_prescricao_rascunhos;
+-- ═══════════════════════════════════════════════════════════
+
+set valentrax.quem = 'adauam';
+
+
+create table if not exists public.pep_prescricao_rascunhos (
+  id bigserial primary key,
+  -- Dono do rascunho. O banco carimba; a tela nunca manda este campo.
+  user_id uuid not null default auth.uid(),
+  episodio_id bigint not null references public.pep_episodios(id) on delete cascade,
+  prontuario text not null,
+  tipo text not null default 'medica',          -- medica | enfermagem
+  -- Os itens como a tela os monta: as mesmas chaves de `pep_prescricao_itens`.
+  -- Chave a mais (a marca de "copiado da anterior") é ignorada ao liberar.
+  itens jsonb not null default '[]'::jsonb,
+  observacao text,
+  -- A prescrição vigente quando o rascunho NASCEU. Nulo = não havia nenhuma.
+  -- É com ela que a liberação confere se alguém liberou outra no meio.
+  base_prescricao_id bigint references public.pep_prescricoes(id) on delete set null,
+  criado_em timestamptz not null default now(),
+  atualizado_em timestamptz not null default now(),
+  constraint pep_presc_rasc_itens_ck check (jsonb_typeof(itens) = 'array')
+);
+
+comment on table public.pep_prescricao_rascunhos is
+  'Prescrição "sem liberar": só o autor vê, pode mudar e descartar. Liberar (pep_liberar_prescricao) grava em pep_prescricoes/itens e apaga o rascunho, numa transação.';
+
+-- Um rascunho por pessoa por internação. Dois rascunhos do mesmo médico
+-- para o mesmo paciente seriam duas versões da mesma intenção, e a tela
+-- não teria como saber qual ele quis continuar.
+create unique index if not exists pep_presc_rasc_uq
+  on public.pep_prescricao_rascunhos (episodio_id, user_id);
+
+-- `atualizado_em` é do banco, como `criado_em`: "salvo às 14h32" na tela
+-- precisa ser a hora em que o banco recebeu, não a do relógio da estação.
+create or replace function public.pep_presc_rasc_tocar()
+returns trigger
+language plpgsql
+set search_path = public
+as $tocar$
+begin
+  new.atualizado_em := now();
+  -- O dono e o paciente não mudam: rascunho de outro paciente é outro rascunho.
+  new.user_id := old.user_id;
+  new.episodio_id := old.episodio_id;
+  new.prontuario := old.prontuario;
+  return new;
+end;
+$tocar$;
+
+drop trigger if exists trg_pep_presc_rasc_tocar on public.pep_prescricao_rascunhos;
+create trigger trg_pep_presc_rasc_tocar
+  before update on public.pep_prescricao_rascunhos
+  for each row execute function public.pep_presc_rasc_tocar();
+
+
+-- ═══════════════════════════════════════════════════════════
+-- RLS: SÓ O AUTOR
+--
+-- ⚠️ A LEITURA tem o nome e a condição que `gerar-rls.mjs` produz para
+-- `@proprio` (`<tabela>_leitura`, `user_id = auth.uid()`). O
+-- `migracao-rls-leitura.sql` apaga as políticas de SELECT e recria essa —
+-- com o mesmo nome e a mesma condição, rodar um depois do outro não muda nada.
+--
+-- ⚠️ ESCRITA sem `for all`: `for all` incluiria SELECT e se somaria à
+-- leitura (ver valentrax-rls-escrita-por-modulo).
+-- ═══════════════════════════════════════════════════════════
+alter table public.pep_prescricao_rascunhos enable row level security;
+
+drop policy if exists pep_prescricao_rascunhos_leitura on public.pep_prescricao_rascunhos;
+create policy pep_prescricao_rascunhos_leitura on public.pep_prescricao_rascunhos
+  for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists pep_presc_rasc_ins on public.pep_prescricao_rascunhos;
+create policy pep_presc_rasc_ins on public.pep_prescricao_rascunhos
+  for insert to authenticated
+  with check (user_id = auth.uid() and public.pode_editar('paciente'));
+
+drop policy if exists pep_presc_rasc_upd on public.pep_prescricao_rascunhos;
+create policy pep_presc_rasc_upd on public.pep_prescricao_rascunhos
+  for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid() and public.pode_editar('paciente'));
+
+-- Descartar o próprio rascunho não exige escrita no módulo: quem perdeu a
+-- permissão precisa conseguir limpar o que deixou.
+drop policy if exists pep_presc_rasc_del on public.pep_prescricao_rascunhos;
+create policy pep_presc_rasc_del on public.pep_prescricao_rascunhos
+  for delete to authenticated
+  using (user_id = auth.uid());
+
+
+-- ═══════════════════════════════════════════════════════════
+-- LIBERAR: cabeçalho + itens + apagar o rascunho, numa transação só
+--
+-- A assinatura (nome, conselho, registro) vem da tela, como na assinatura
+-- direta: é o retrato do cadastro NO MOMENTO de liberar (CFM 2.299/2021).
+-- Devolve { prescricao_id, itens } — a tela confere que o número de itens
+-- gravados é o número que ela mandou.
+-- ═══════════════════════════════════════════════════════════
+create or replace function public.pep_liberar_prescricao(
+  p_rascunho_id       bigint,
+  p_prescritor_nome   text,
+  p_conselho          text,
+  p_registro_conselho text
+) returns jsonb
+language plpgsql
+security invoker
+set search_path = public
+as $lib$
+declare
+  r        public.pep_prescricao_rascunhos;
+  vigente  bigint;
+  nova_id  bigint;
+  n        int;
+begin
+  -- `for update`: dois cliques em "Liberar" não liberam duas vezes. O
+  -- segundo espera o primeiro, e aí o rascunho já não existe.
+  select * into r from public.pep_prescricao_rascunhos
+   where id = p_rascunho_id
+   for update;
+  if not found then
+    raise exception 'Rascunho não encontrado: ou já foi liberado, ou foi descartado, ou não é seu.';
+  end if;
+
+  if jsonb_array_length(r.itens) = 0 then
+    raise exception 'Prescrição sem nenhum item não se libera: ela substituiria a anterior e deixaria o paciente sem prescrição.';
+  end if;
+
+  -- A vigente AGORA: a mais recente assinada que ninguém substituiu. Mesma
+  -- regra de `prescricaoVigente` em src/clinico/prontuario.js.
+  select p.id into vigente
+    from public.pep_prescricoes p
+   where p.episodio_id = r.episodio_id
+     and p.assinada_em is not null
+     and not exists (select 1 from public.pep_prescricoes q where q.substitui_id = p.id)
+   order by p.assinada_em desc, p.id desc
+   limit 1;
+
+  if vigente is distinct from r.base_prescricao_id then
+    raise exception 'PRESCRICAO_MUDOU: outra prescrição foi liberada para este paciente enquanto o rascunho estava aberto. Revise a prescrição atual antes de liberar.';
+  end if;
+
+  insert into public.pep_prescricoes
+    (prontuario, episodio_id, tipo, data_referencia, inicio_em, assinada_em,
+     substitui_id, observacao, prescritor_nome, conselho, registro_conselho, usuario)
+  values
+    (r.prontuario, r.episodio_id, r.tipo,
+     -- data civil de São Paulo: o banco roda em UTC (ver pep-fase1).
+     (now() at time zone 'America/Sao_Paulo')::date,
+     now(), now(), vigente, r.observacao,
+     p_prescritor_nome, p_conselho, p_registro_conselho, p_prescritor_nome)
+  returning id into nova_id;
+
+  -- `jsonb_populate_record` tipa cada chave pela coluna da tabela: dose
+  -- "abc" num campo numérico derruba a liberação inteira, em vez de gravar
+  -- metade. Chave que não é coluna é ignorada.
+  insert into public.pep_prescricao_itens
+    (prescricao_id, prontuario, episodio_id, tipo, medicamento_id, descricao,
+     apresentacao, dose, dose_valor, dose_unidade, via, diluicao, velocidade_infusao,
+     frequencia, frequencia_dia, intervalo_horas, duracao_dias, quantidade, unidade,
+     se_necessario, condicao_sos, ordem, observacao, usuario)
+  select nova_id, r.prontuario, r.episodio_id, coalesce(i.tipo, 'medicamento'), i.medicamento_id,
+         i.descricao, i.apresentacao, i.dose, i.dose_valor, i.dose_unidade, i.via, i.diluicao,
+         i.velocidade_infusao, i.frequencia, i.frequencia_dia, i.intervalo_horas, i.duracao_dias,
+         i.quantidade, i.unidade, coalesce(i.se_necessario, false), i.condicao_sos,
+         (e.n - 1)::int, i.observacao, p_prescritor_nome
+    from jsonb_array_elements(r.itens) with ordinality as e(j, n),
+         lateral jsonb_populate_record(null::public.pep_prescricao_itens, e.j) as i;
+  get diagnostics n = row_count;
+
+  delete from public.pep_prescricao_rascunhos where id = r.id;
+
+  return jsonb_build_object('prescricao_id', nova_id, 'itens', n);
+end;
+$lib$;
+
+grant execute on function public.pep_liberar_prescricao(bigint, text, text, text) to authenticated;
+
+
+insert into public.migracoes_aplicadas (arquivo)
+values ('migracao-pep-prescricao-rascunho.sql') on conflict do nothing;
+
+reset valentrax.quem;
+
+notify pgrst, 'reload schema';
+
+
+-- ───────────────────────────────────────────────────────────
+-- CONFERÊNCIA (um resultado só: o SQL Editor mostra a última consulta)
+-- ───────────────────────────────────────────────────────────
+select item, case when ok then '✅' else '❌' end as situacao from (
+  select 'tabela pep_prescricao_rascunhos' as item,
+         to_regclass('public.pep_prescricao_rascunhos') is not null as ok
+  union all
+  select 'RLS ligado',
+         coalesce((select relrowsecurity from pg_class where oid = to_regclass('public.pep_prescricao_rascunhos')), false)
+  union all
+  select 'política ' || pol,
+         exists (select 1 from pg_policies where schemaname = 'public'
+                  and tablename = 'pep_prescricao_rascunhos' and policyname = pol)
+    from unnest(array['pep_prescricao_rascunhos_leitura', 'pep_presc_rasc_ins',
+                      'pep_presc_rasc_upd', 'pep_presc_rasc_del']) pol
+  union all
+  select 'leitura só do autor',
+         exists (select 1 from pg_policies where schemaname = 'public'
+                  and tablename = 'pep_prescricao_rascunhos' and cmd = 'SELECT'
+                  and qual like '%auth.uid()%')
+     and not exists (select 1 from pg_policies where schemaname = 'public'
+                  and tablename = 'pep_prescricao_rascunhos' and cmd in ('SELECT', 'ALL')
+                  and qual not like '%auth.uid()%')
+  union all
+  select 'função pep_liberar_prescricao',
+         exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+                  where n.nspname = 'public' and p.proname = 'pep_liberar_prescricao')
+) t;
+
+
+-- ┌────────────────────────────────────────────────────────────
+-- │ 116/117 — migracao-episodio-data-nascimento.sql
 -- └────────────────────────────────────────────────────────────
 -- ═══════════════════════════════════════════════════════════
 -- A IDADE CHEGA AO EPISÓDIO — sem a farmácia buscá-la no cadastro
@@ -18225,7 +18496,7 @@ select count(*) filter (where data_nascimento is null) as abertos_sem_idade,
 
 
 -- ┌────────────────────────────────────────────────────────────
--- │ 116/116 — migracao-rls-leitura.sql
+-- │ 117/117 — migracao-rls-leitura.sql
 -- └────────────────────────────────────────────────────────────
 -- ============================================================
 -- Valentrax — RLS: quem LÊ e quem ESCREVE em cada tabela
@@ -18446,7 +18717,7 @@ $converter$;
 -- PARTE 3/5 — A POLÍTICA DE LEITURA DE CADA TABELA
 --
 -- Uma linha por tabela: o nome e quem pode ler. O comentário à direita é
--- a mesma coisa em português. 27 das 119 tabelas ficam abertas a
+-- a mesma coisa em português. 27 das 120 tabelas ficam abertas a
 -- qualquer autenticado — são catálogo, referência e configuração, sem
 -- nenhum dado de paciente. Isso é DECISÃO declarada, não sobra: negar
 -- `farm_medicamentos` desligaria o motor de alertas dentro do PS e do PEP.
@@ -18550,6 +18821,7 @@ begin
       ('pep_medicamentos_uso', 'public.pode_ver_algum(''paciente'')'),                                -- paciente
       ('pep_prescricao_eventos', 'public.pode_ver_algum(''paciente'', ''farmacia'')'),                -- paciente, farmacia
       ('pep_prescricao_itens', 'public.pode_ver_algum(''paciente'', ''farmacia'')'),                  -- paciente, farmacia
+      ('pep_prescricao_rascunhos', 'user_id = auth.uid()'),                                           -- @proprio
       ('pep_prescricoes', 'public.pode_ver_algum(''paciente'', ''farmacia'')'),                       -- paciente, farmacia
       ('pep_reconciliacao_itens', 'public.pode_ver_algum(''paciente'')'),                             -- paciente
       ('pep_reconciliacoes', 'public.pode_ver_algum(''paciente'')'),                                  -- paciente
@@ -18951,7 +19223,7 @@ select
 --
 -- ⚠️ FALTA UM PASSO: ANOTAR O REGISTRO DE MIGRAÇÕES.
 --
--- Só 40 das 116 migrações acima terminam se anotando em
+-- Só 41 das 117 migrações acima terminam se anotando em
 -- `migracoes_aplicadas`; as outras 76 são anteriores à regra
 -- (27/08/2026) e nunca foram reescritas.
 --

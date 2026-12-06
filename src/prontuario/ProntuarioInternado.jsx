@@ -17,7 +17,7 @@ import {
   horariosDoDia, checarAprazamento, serieSinaisVitais, scoreAlertaPrecoce, ESCALA_ALERTA,
   timelineEpisodio,
 } from "../clinico/prontuario.js";
-import { diaLocal } from "../util/datas.js";
+import { diaLocal, fmtDataBR } from "../util/datas.js";
 import { situacaoAlergica } from "../clinico/alergias.js";
 import { contextoDoInternado } from "./contexto-internado.js";
 import { analisarPrescricaoClinica, FARM_GRAV } from "../clinico/alertas.js";
@@ -40,6 +40,12 @@ import Reconciliacao from "./Reconciliacao.jsx";
 import AltaHospitalar from "./AltaHospitalar.jsx";
 import Escalas from "./Escalas.jsx";
 import SAE from "./SAE.jsx";
+import { idadeEmAnos } from "./contexto-internado.js";
+import { comoExibir } from "../pacientes/identidade.js";
+import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
+import { linhaDoLocal } from "./layout-lateral.js";
+import { AbaExames } from "../sadt/AbaExames.jsx";
+import { naoDeuParaLer } from "../util/leitura.js";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", sup2: "var(--surface-2)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const cartao = { background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
@@ -50,12 +56,24 @@ const btn = (c) => ({ background: "transparent", color: c, border: `1px solid ${
 const hora = d => new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 const dataHora = d => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
-export default function ProntuarioInternado({ sb, prontuario, currentUser, canEdit, medById = {}, interacoes = [], incompatY = [], hospital = null }) {
+/*
+ * `onContexto`: quando o prontuário está DENTRO de uma tela que já tem a
+ * barra do paciente (o Paciente 360), ele não desenha outra — entrega o que
+ * só ele sabe (NEWS, reconciliação pendente, leito/dias/CID) por esta
+ * função, e a barra de cima mostra. Sem ela, desenha a própria barra.
+ */
+export default function ProntuarioInternado({ sb, prontuario, currentUser, canEdit, medById = {}, interacoes = [], incompatY = [], hospital = null, onContexto = null }) {
   const [d, setD] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [aba, setAba] = useState("visao");
   const [erro, setErro] = useState("");
   const [prescrevendo, setPrescrevendo] = useState(false);
+  // Quantos exames o episódio tem: quem sabe é a AbaExames, que lê os
+  // pedidos. `null` até ela contar — "não sei" não é zero. Hook AQUI em cima,
+  // antes dos returns de carregando/erro: foi um hook depois de return que
+  // derrubou o PS em 03/12/2026.
+  const [nExames, setNExames] = useState(null);
+  const [examesOcupado, setExamesOcupado] = useState(false);
 
   const recarregar = useCallback(async () => {
     setCarregando(true);
@@ -90,6 +108,10 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
   const alergia = situacaoAlergica(d.alergias);
   const presc = prescricaoVigente(d.prescricoes);
   const itens = presc ? itensAtivos(d.itens.filter(i => i.prescricao_id === presc.id), d.eventos) : [];
+  // O rascunho DESTE usuário (o RLS só devolve o de quem está logado).
+  // Leitura que falhou não vira "você não tem rascunho": a aba avisa.
+  const meuRascunho = naoDeuParaLer(d.rascunhos) ? null : (d.rascunhos[0] || null);
+  const rascunhoIlegivel = naoDeuParaLer(d.rascunhos);
   const serie = serieSinaisVitais(d.sinais);
   const ultimo = serie[serie.length - 1] || null;
   const news = scoreAlertaPrecoce(ultimo);
@@ -116,42 +138,74 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
     momento: "admissao",
   }), { usoDomiciliarLevantado: situacaoUsoDomiciliar(d.medicamentosUso).estado !== "sem_registro" });
 
-  const abas = [
-    ["visao", "Visão geral"],
-    ["admissao", `Admissão (${d.anamneses?.length || 0})`],
-    ["prescricao", `Prescrição (${itens.length})`],
-    ["reconciliacao", `Reconciliação${recAdmissao.pendentes ? ` (${recAdmissao.pendentes}!)` : ""}`],
-    ["sinais", `Sinais vitais (${serie.length})`],
-    ["escalas", `Escalas${d.escalas?.length ? ` (${d.escalas.length})` : ""}`],
-    ["sae", `SAE${d.saeDiagnosticos?.length ? ` (${d.saeDiagnosticos.length})` : ""}`],
-    ["timeline", "Linha do tempo"],
-    ["alta", "Alta"],
-  ];
+  const conteudo = (
+    <>
+        {aba === "visao"      && <Visao d={d} ep={ep} itens={itens} alertas={alertas} ultimo={ultimo} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
+        {aba === "admissao"   && <Anamnese sb={sb} episodio={ep} currentUser={currentUser} anamneses={d.anamneses} onPronto={recarregar} />}
+        {aba === "prescricao" && (
+          prescrevendo
+            ? <NovaPrescricao sb={sb} episodio={ep} currentUser={currentUser}
+                medById={medById} meds={Object.values(medById)} interacoes={interacoes} incompatY={incompatY}
+                ctx={ctx} prescricaoAnterior={presc} itensAnteriores={itens} rascunho={meuRascunho}
+                onPronto={() => { setPrescrevendo(false); recarregar(); }}
+                onCancelar={() => { setPrescrevendo(false); recarregar(); }} />
+            : <Prescricao presc={presc} itens={itens} alertas={alertas} adms={d.administracoes} ep={ep} validacoesFarmacia={d.validacoesFarmacia}
+                aprazamentos={d.aprazamentos}
+                canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar}
+                rascunho={meuRascunho} rascunhoIlegivel={rascunhoIlegivel}
+                onNova={() => setPrescrevendo(true)} />
+        )}
+        {aba === "reconciliacao" && (
+          <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="admissao"
+            medicamentosUso={d.medicamentosUso} hospitalares={itens}
+            reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
+            onPronto={recarregar} />
+        )}
+        {aba === "sinais"     && <Sinais serie={serie} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
+        {aba === "exames"     && (
+          <AbaExames sb={sb} currentUser={currentUser} busy={examesOcupado} setBusy={setExamesOcupado}
+            paciente={{ prontuario: ep.prontuario, iniciais: comoExibir(d.paciente) || ep.iniciais }}
+            episodioId={ep.id} psAtendimentoId={ep.ps_atendimento_id} onContou={setNExames} />
+        )}
+        {aba === "escalas"    && <Escalas sb={sb} episodio={ep} escalas={d.escalas} lpp={d.lpp} faixas={d.faixasEscalas} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
+        {aba === "sae"        && <SAE sb={sb} episodio={ep} saeCatalogo={d.saeCatalogo} saeHistorico={d.saeHistorico} saeDiagnosticos={d.saeDiagnosticos} saePrescricoes={d.saePrescricoes} saePrescricaoItens={d.saePrescricaoItens} saeChecagem={d.saeChecagem} escalas={d.escalas} lpp={d.lpp} sinais={d.sinais} evolucoes={d.evolucoes} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
+        {aba === "timeline"   && <Timeline d={d} />}
+        {aba === "alta"       && (
+          <>
+            {/* A reconciliação de ALTA vive aqui, e não na aba anterior: ela é
+                parte do ato de dar alta, e separá-la faria o médico assinar o
+                sumário sem ter passado por ela. */}
+            <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="alta"
+              medicamentosUso={d.medicamentosUso} hospitalares={itens}
+              reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
+              onPronto={recarregar} />
+            <AltaHospitalar sb={sb} d={d} episodio={ep} currentUser={currentUser}
+              paciente={{ iniciais: ep.iniciais }} hospital={hospital} onPronto={recarregar} />
+          </>
+        )}
+    </>
+  );
 
+  const contagens = {
+    admissao: d.anamneses?.length || 0, prescricao: itens.length, sinais: serie.length,
+    escalas: d.escalas?.length || 0, sae: d.saeDiagnosticos?.length || 0, exames: nExames,
+  };
+  const pendencias = { reconciliacao: recAdmissao.pendentes || 0 };
+
+  // A barra fica fixa e a alergia vai nela: quem prescreve lá embaixo não
+  // depende de ter rolado até o topo. O antigo cartão de alergia (e o
+  // cabeçalho do episódio) foram absorvidos pela barra.
+  const idade = idadeEmAnos(d.paciente);
+  const contexto = {
+    local: linhaDoLocal({ leito: ep.leito, setor: ep.setor, dias, cid: ep.cid_principal, motivo: ep.motivo_internacao }),
+    news, reconciliacaoPendente: recAdmissao.pendentes || 0,
+  };
   return (
     <div>
-      {/* CABEÇALHO DO EPISÓDIO */}
-      <div style={{ ...cartao, display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-        <div>
-          <div style={{ fontSize: 14.5, fontWeight: 800 }}>
-            Internado — leito {ep.leito || "?"}{ep.setor ? ` · ${ep.setor}` : ""}
-          </div>
-          <div style={{ fontSize: 12, color: cor.txt3 }}>
-            {dias != null && `${dias} dia(s) de internação`}
-            {ep.cid_principal && ` · CID ${ep.cid_principal}`}
-            {ep.motivo_internacao && ` · ${ep.motivo_internacao}`}
-          </div>
-        </div>
-        {news && (
-          <div style={{ marginLeft: "auto", textAlign: "right" }}>
-            <div style={{ fontSize: 10.5, color: cor.mut, textTransform: "uppercase", letterSpacing: ".06em" }}>Alerta precoce (NEWS)</div>
-            <div style={{ fontSize: 18, fontWeight: 800, color: news.nivel === "alto" ? "#f43f5e" : news.nivel === "medio" ? "#d97706" : "#34d399" }}>
-              {news.score}
-            </div>
-          </div>
-        )}
-      </div>
-
+      {onContexto
+        ? <AvisarContexto valor={contexto} onContexto={onContexto} />
+        : <BarraDoPaciente iniciais={comoExibir(d.paciente) || ep.iniciais} prontuario={ep.prontuario}
+            perfil={idade != null ? `${idade} anos` : null} alergia={alergia} {...contexto} />}
       {news && news.nivel !== "normal" && (
         <div style={{ ...cartao, background: news.nivel === "alto" ? "#f43f5e18" : "#d9770618", borderLeft: `4px solid ${news.nivel === "alto" ? "#f43f5e" : "#d97706"}` }}>
           <strong style={{ fontSize: 13, color: news.nivel === "alto" ? "#f43f5e" : "#d97706" }}>{news.conduta}</strong>
@@ -160,57 +214,29 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
           </div>
         </div>
       )}
-
-      <AvisoAlergia alergia={alergia} />
-
-      <div style={{ display: "flex", gap: 6, marginBottom: 14, flexWrap: "wrap" }}>
-        {abas.map(([k, t]) => (
-          <button key={k} onClick={() => setAba(k)}
-            style={{ background: aba === k ? "var(--bg-2)" : "transparent", color: aba === k ? "var(--text)" : cor.mut,
-                     border: `1px solid ${aba === k ? cor.borda : "transparent"}`, borderRadius: 7, padding: "7px 14px",
-                     fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>{t}</button>
-        ))}
+      <div style={{ display: "flex", gap: 14, alignItems: "flex-start" }}>
+        <NavLateral aba={aba} onAba={setAba} contagens={contagens} pendencias={pendencias} />
+        <div style={{ flex: 1, minWidth: 0 }}>{conteudo}</div>
       </div>
-
-      {aba === "visao"      && <Visao d={d} ep={ep} itens={itens} alertas={alertas} ultimo={ultimo} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
-      {aba === "admissao"   && <Anamnese sb={sb} episodio={ep} currentUser={currentUser} anamneses={d.anamneses} onPronto={recarregar} />}
-      {aba === "prescricao" && (
-        prescrevendo
-          ? <NovaPrescricao sb={sb} episodio={ep} currentUser={currentUser}
-              medById={medById} meds={Object.values(medById)} interacoes={interacoes} incompatY={incompatY}
-              ctx={ctx} prescricaoAnterior={presc}
-              onPronto={() => { setPrescrevendo(false); recarregar(); }}
-              onCancelar={() => setPrescrevendo(false)} />
-          : <Prescricao presc={presc} itens={itens} alertas={alertas} adms={d.administracoes} ep={ep} validacoesFarmacia={d.validacoesFarmacia}
-              aprazamentos={d.aprazamentos}
-              canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar}
-              onNova={() => setPrescrevendo(true)} />
-      )}
-      {aba === "reconciliacao" && (
-        <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="admissao"
-          medicamentosUso={d.medicamentosUso} hospitalares={itens}
-          reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
-          onPronto={recarregar} />
-      )}
-      {aba === "sinais"     && <Sinais serie={serie} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
-      {aba === "escalas"    && <Escalas sb={sb} episodio={ep} escalas={d.escalas} lpp={d.lpp} faixas={d.faixasEscalas} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
-      {aba === "sae"        && <SAE sb={sb} episodio={ep} saeCatalogo={d.saeCatalogo} saeHistorico={d.saeHistorico} saeDiagnosticos={d.saeDiagnosticos} saePrescricoes={d.saePrescricoes} saePrescricaoItens={d.saePrescricaoItens} saeChecagem={d.saeChecagem} escalas={d.escalas} lpp={d.lpp} sinais={d.sinais} evolucoes={d.evolucoes} currentUser={currentUser} canEdit={canEdit} onOk={recarregar} />}
-      {aba === "timeline"   && <Timeline d={d} />}
-      {aba === "alta"       && (
-        <>
-          {/* A reconciliação de ALTA vive aqui, e não na aba anterior: ela é
-              parte do ato de dar alta, e separá-la faria o médico assinar o
-              sumário sem ter passado por ela. */}
-          <Reconciliacao sb={sb} episodio={ep} currentUser={currentUser} momento="alta"
-            medicamentosUso={d.medicamentosUso} hospitalares={itens}
-            reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
-            onPronto={recarregar} />
-          <AltaHospitalar sb={sb} d={d} episodio={ep} currentUser={currentUser}
-            paciente={{ iniciais: ep.iniciais }} hospital={hospital} onPronto={recarregar} />
-        </>
-      )}
     </div>
   );
+}
+
+/**
+ * Leva o contexto do episódio para a barra de quem nos contém.
+ *
+ * ⚠️ É um componente, e não um efeito no corpo do prontuário, porque o
+ * contexto só existe DEPOIS dos returns de carregando/erro — e hook depois
+ * de return é o que derrubou o PS em 03/12/2026 (ver hooks-na-ordem.test).
+ * A chave em texto evita avisar de novo a cada render com o mesmo conteúdo.
+ * Ao sair (trocar de aba, outro paciente), avisa `null`: a barra de cima
+ * não pode continuar mostrando o NEWS de um prontuário que fechou.
+ */
+function AvisarContexto({ valor, onContexto }) {
+  const chave = JSON.stringify(valor);
+  useEffect(() => { onContexto(JSON.parse(chave)); }, [chave, onContexto]);
+  useEffect(() => () => onContexto(null), [onContexto]);
+  return null;
 }
 
 /** As decisões já assinadas na última reconciliação daquele momento. */
@@ -227,30 +253,6 @@ function decisoesAssinadas(d, momento) {
     if (c) mapa[c] = { decisao: it.decisao, justificativa: it.justificativa };
   }
   return mapa;
-}
-
-// ── ALERGIA ─────────────────────────────────────────────────
-function AvisoAlergia({ alergia }) {
-  if (alergia.estado === "com_alergia") return (
-    <div style={{ ...cartao, background: "#f43f5e18", borderLeft: "4px solid #f43f5e" }}>
-      <div style={{ ...rotulo, color: "#f43f5e", marginBottom: 8 }}>⚠ Alergias</div>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-        {alergia.itens.map(a => (
-          <span key={a.chave} title={a.manifestacao || ""} style={{ background: "#f43f5e22", border: "1px solid #f43f5e66", borderRadius: 99, padding: "3px 11px", fontSize: 12.5, fontWeight: 700 }}>
-            {a.rotulo}{a.gravidade ? ` (${a.gravidade})` : ""}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-  if (alergia.estado === "nenhuma") return (
-    <div style={{ ...cartao, background: "#34d39912", padding: "9px 16px", fontSize: 12.5, color: "#34d399", fontWeight: 600 }}>✓ Paciente nega alergias conhecidas</div>
-  );
-  return (
-    <div style={{ ...cartao, background: "#d9770612", padding: "9px 16px", fontSize: 12.5, color: "#d97706", fontWeight: 600 }}>
-      Alergias não avaliadas — pergunte e registre. Campo em branco não é o mesmo que "não tem".
-    </div>
-  );
 }
 
 // ── VISÃO GERAL ─────────────────────────────────────────────
@@ -378,17 +380,39 @@ function SeloFarmacia({ validacoes, prescricao }) {
   );
 }
 
-function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarmacia, aprazamentos, onOk, onNova }) {
+function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarmacia, aprazamentos, onOk, onNova, rascunho = null, rascunhoIlegivel = false }) {
   const [aprazando, setAprazando] = useState(null);   // { item, doses, erro }
   const podePrescrever = podeClinico(user, "prescricao_medica") || podeClinico(user, "prescricao_enfermagem");
+  const nRasc = Array.isArray(rascunho?.itens) ? rascunho.itens.length : 0;
+  // 🔴 COM RASCUNHO, O BOTÃO CONTINUA O RASCUNHO. Abrir uma prescrição em
+  // branco ao lado dele faria o médico montar tudo de novo — ou, pior,
+  // liberar a nova esquecendo os itens que estavam no rascunho.
   const botaoNova = canEdit && (
     podePrescrever
-      ? <button onClick={onNova} style={{ ...btn("#2dd4bf"), marginBottom: 14 }}>+ Nova prescrição</button>
+      ? (rascunho
+          ? (
+            <div style={{ ...cartao, borderLeft: "4px solid #d97706", background: "#d9770610", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#d97706" }}>Você tem uma prescrição sem liberar</div>
+                <div style={{ fontSize: 12, color: cor.txt3 }}>
+                  {nRasc} item(ns) · salva em {dataHora(rascunho.atualizado_em)} · só você vê. Nada dela chega à farmácia ou à enfermagem antes de liberar.
+                </div>
+              </div>
+              <button onClick={onNova} style={btn("#d97706")}>Continuar rascunho</button>
+            </div>
+          )
+          : <button onClick={onNova} style={{ ...btn("#2dd4bf"), marginBottom: 14 }}>+ Nova prescrição</button>)
       : <div style={{ ...cartao, fontSize: 12, color: "#d97706", background: "#d9770612" }}>{motivoDaRecusa(user, "prescricao_medica")}</div>
+  );
+  const avisoIlegivel = rascunhoIlegivel && canEdit && podePrescrever && (
+    <div role="status" style={{ ...cartao, fontSize: 12, color: "#d97706", background: "#d9770612" }}>
+      Não consegui verificar se você tem uma prescrição sem liberar para este paciente. Se começar uma nova e já houver rascunho, o banco recusa a segunda.
+    </div>
   );
 
   if (!presc) return (
     <div>
+      {avisoIlegivel}
       {botaoNova}
       <div style={{ ...cartao, fontSize: 12.5, color: cor.mut }}>Nenhuma prescrição assinada para esta internação.</div>
     </div>
@@ -582,10 +606,11 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
 
   return (
     <div>
+      {avisoIlegivel}
       {botaoNova}
       {painelAprazamento}
       <div style={{ ...cartao, display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-        <strong style={{ fontSize: 13.5 }}>Prescrição {presc.tipo} de {presc.data_referencia}</strong>
+        <strong style={{ fontSize: 13.5 }}>Prescrição {presc.tipo === "enfermagem" ? "de enfermagem" : "médica"} de {fmtDataBR(presc.data_referencia)}</strong>
         <SeloFarmacia validacoes={validacoesFarmacia} prescricao={presc} />
         <span style={{ fontSize: 12, color: cor.txt3 }}>assinada por {presc.prescritor_nome || presc.usuario} em {dataHora(presc.assinada_em)}</span>
       </div>
