@@ -238,10 +238,14 @@ export default function PacientePage({ sb, currentUser, canEdit, prontuarioInici
                 style={{ background: "transparent", color: "#d97706", border: "1px solid #d9770688", borderRadius: 7, padding: "7px 13px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
                 + Registrar alergia
               </button>
-              <button onClick={() => { setAlgForm({ nega: true }); setAlgMsg(null); }}
+              {/* ⚠️ Com alergia registrada, "nega alergias" seria gravar no
+                  prontuário um registro que contradiz os outros. A tela já
+                  ignoraria (a alergia vence em `situacaoAlergica`), mas o
+                  registro ficaria lá, assinado. */}
+              {alergia.estado !== "com_alergia" && <button onClick={() => { setAlgForm({ nega: true }); setAlgMsg(null); }}
                 style={{ background: "transparent", color: "var(--text-3)", border: "1px solid var(--border)", borderRadius: 7, padding: "7px 13px", fontWeight: 600, fontSize: 12.5, cursor: "pointer" }}>
                 Paciente nega alergias
-              </button>
+              </button>}
             </>)}
           </div>
 

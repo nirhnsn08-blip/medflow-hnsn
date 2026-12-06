@@ -50,7 +50,11 @@ export function BarraDoPaciente({ iniciais, prontuario, perfil, local, alergia, 
     <div role="region" aria-label="Identificação do paciente"
       style={{ position: "sticky", top: 0, zIndex: 5, background: cor.sup, border: `1px solid ${cor.borda}`,
                borderRadius: 10, padding: "10px 14px", marginBottom: 14, display: "flex", alignItems: "center",
-               gap: 12, flexWrap: "wrap", boxShadow: "0 2px 8px #0003" }}>
+               gap: 12, flexWrap: "wrap",
+               // A área que rola tem respiro no topo, e o que passa por baixo
+               // da barra aparecia nessa faixa, acima dela. A sombra sólida
+               // da cor do fundo, deslocada para cima, cobre a faixa.
+               boxShadow: "0 -40px 0 var(--bg), 0 2px 8px #0003" }}>
       <div style={{ minWidth: 0 }}>
         <div style={{ fontSize: 15, fontWeight: 800 }}>
           {iniciais || "—"}

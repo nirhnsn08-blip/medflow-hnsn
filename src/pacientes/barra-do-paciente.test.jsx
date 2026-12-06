@@ -58,6 +58,18 @@ describe("🔴 a barra do Paciente 360", () => {
     expect(screen.getByText("+ Registrar alergia")).toBeTruthy();
   });
 
+  it("⚠️ com alergia registrada não oferece \"nega alergias\" — seria um registro contra os outros", async () => {
+    await abrir({ alergias: [{ id: 1, tipo: "medicamento", agente: "Dipirona", gravidade: "moderada", situacao: "ativa" }] });
+    expect(barras()[0].textContent).toContain("Alergia: Dipirona");
+    expect(screen.getByText("+ Registrar alergia")).toBeTruthy();
+    expect(screen.queryByText("Paciente nega alergias")).toBeNull();
+  });
+
+  it("sem registro, os dois caminhos estão lá", async () => {
+    await abrir();
+    expect(screen.getByText("Paciente nega alergias")).toBeTruthy();
+  });
+
   it("internado: a barra diz onde está", async () => {
     await abrir({ leito: LEITO });
     expect(barras()[0].textContent).toContain("Internado — leito T-35 · UTI");
