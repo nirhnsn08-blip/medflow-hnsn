@@ -35,6 +35,7 @@ import {
   registrarEscala, registrarLesaoPressao, salvarFaixaEscala,
   registrarHistoricoEnfermagem, registrarDiagnostico, assinarPrescricaoEnf,
   registrarChecagemCuidado, salvarCatalogoSae, registrarEvolucaoEnfermagem,
+  salvarRascunhoPrescricao, rebasearRascunhoPrescricao,
 } from "./dados.js";
 
 // ── o que o banco tem, segundo a auditoria gerada ───────────
@@ -195,6 +196,22 @@ describe("escrita — toda coluna enviada existe no banco", () => {
     }, USER);
     expect(chamadas).toHaveLength(2);
     chamadas.forEach(conferirEscrita);
+  });
+
+  it("salvarRascunhoPrescricao — criar e atualizar", async () => {
+    const { sb, chamadas } = espiao();
+    const itens = [{ tipo: "medicamento", medicamento_id: 3, descricao: "Dipirona 500mg", dose: "500 mg" }];
+    await salvarRascunhoPrescricao(sb, EPISODIO, { tipo: "medica", itens, observacao: "x", baseId: 4 });
+    await salvarRascunhoPrescricao(sb, EPISODIO, { id: 1, tipo: "medica", itens, observacao: "y" });
+    await rebasearRascunhoPrescricao(sb, 1, 5);
+    expect(chamadas).toHaveLength(3);
+    chamadas.forEach(conferirEscrita);
+    // ⚠️ A base só vai na CRIAÇÃO: regravá-la a cada "salvar" apagaria a
+    // pergunta "alguém liberou outra prescrição no meio?".
+    expect(JSON.parse(chamadas[0].opcoes.body)).toHaveProperty("base_prescricao_id", 4);
+    expect(JSON.parse(chamadas[1].opcoes.body)).not.toHaveProperty("base_prescricao_id");
+    // E o dono nunca vai no corpo: quem carimba é o banco (auth.uid()).
+    for (const c of chamadas) expect(JSON.parse(c.opcoes.body)).not.toHaveProperty("user_id");
   });
 
   it("eventoDoItem", async () => {

@@ -13,7 +13,7 @@
 --    Editar na mão faz a auditoria ficar cega ao módulo novo (já aconteceu
 --    duas vezes) e passar a reportar "tudo ok" sem olhar tabelas inteiras.
 --
--- Cobertura atual: 119 tabelas, 1965 colunas.
+-- Cobertura atual: 120 tabelas, 1975 colunas.
 -- ============================================================
 
 with
@@ -94,6 +94,7 @@ tabelas(nome, origem) as (values
   ('pep_medicamentos_uso','pep-fase3'),
   ('pep_prescricao_eventos','pep-fase1'),
   ('pep_prescricao_itens','pep-fase1'),
+  ('pep_prescricao_rascunhos','pep-prescricao-rascunho'),
   ('pep_prescricoes','pep-fase1'),
   ('pep_reconciliacao_itens','pep-fase3'),
   ('pep_reconciliacoes','pep-fase3'),
@@ -1429,6 +1430,16 @@ colunas(tabela, coluna, origem) as (values
   ('pep_prescricao_itens','usuario','pep-fase1'),
   ('pep_prescricao_itens','velocidade_infusao','pep-fase1'),
   ('pep_prescricao_itens','via','pep-fase1'),
+  ('pep_prescricao_rascunhos','atualizado_em','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','base_prescricao_id','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','criado_em','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','episodio_id','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','id','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','itens','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','observacao','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','prontuario','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','tipo','pep-prescricao-rascunho'),
+  ('pep_prescricao_rascunhos','user_id','pep-prescricao-rascunho'),
   ('pep_prescricoes','assinada_em','pep-fase1'),
   ('pep_prescricoes','conselho','pep-fase1'),
   ('pep_prescricoes','criado_em','pep-fase1'),

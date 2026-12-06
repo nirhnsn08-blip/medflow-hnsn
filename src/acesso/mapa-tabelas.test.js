@@ -76,7 +76,9 @@ describe("o que não pode ficar aberto", () => {
 
   it("o prontuário é do módulo do prontuário", () => {
     for (const [t, alvos] of Object.entries(MAPA_TABELAS))
-      if (t.startsWith("pep_") && t !== "pep_acessos")
+      // As duas exceções são MAIS fechadas, não menos: a trilha de acesso é
+      // da auditoria, e a prescrição sem liberar é só de quem a escreve.
+      if (t.startsWith("pep_") && t !== "pep_acessos" && t !== "pep_prescricao_rascunhos")
         expect(alvos, t).toEqual(["paciente"]);
   });
 
@@ -85,10 +87,13 @@ describe("o que não pode ficar aberto", () => {
     expect(MAPA_TABELAS.pep_acessos).toEqual(["auditoria"]);
   });
 
-  it("só usuarios_permissoes usa a regra da própria linha", () => {
+  it("só estas duas usam a regra da própria linha", () => {
     const comProprio = Object.entries(MAPA_TABELAS)
       .filter(([, alvos]) => alvos.includes(PROPRIO)).map(([t]) => t);
-    expect(comProprio).toEqual(["usuarios_permissoes"]);
+    // pep_prescricao_rascunhos: SÓ a própria linha, sem módulo nenhum — o
+    // rascunho que ninguém liberou não é prescrição para mais ninguém ler.
+    expect(comProprio.sort()).toEqual(["pep_prescricao_rascunhos", "usuarios_permissoes"]);
+    expect(MAPA_TABELAS.pep_prescricao_rascunhos).toEqual([PROPRIO]);
   });
 });
 

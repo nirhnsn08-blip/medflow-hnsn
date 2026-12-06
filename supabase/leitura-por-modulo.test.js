@@ -20,7 +20,7 @@
 import { describe, it, expect } from "vitest";
 import path from "node:path";
 import { telasDoApp, tabelasPorModulo, furosDeModulo } from "./leitura-por-modulo.mjs";
-import { MAPA_TABELAS, LEITURA_EXTRA, TODOS, leitoresDe } from "../src/acesso/mapa-tabelas.js";
+import { MAPA_TABELAS, LEITURA_EXTRA, TODOS, PROPRIO, leitoresDe } from "../src/acesso/mapa-tabelas.js";
 
 const SRC = path.join(path.resolve(__dirname), "..", "src");
 
@@ -107,9 +107,17 @@ describe("🔴 o módulo lê o que a tela dele mostra", () => {
       `o analisador não soube seguir:\n  ${naoResolvidos.join("\n  ")}`).toEqual([]);
   });
 
+  it("`@proprio` não é furo em módulo nenhum — mas só ele é perdoado", () => {
+    const pm = new Map([["paciente", new Set(["minha", "alheia"])]]);
+    const leit = t => ({ minha: [PROPRIO], alheia: ["farmacia"] })[t];
+    expect(furosDeModulo(pm, leit, TODOS, PROPRIO)).toEqual(["paciente → alheia (leem: farmacia)"]);
+    // Sem dizer qual é o símbolo, nada é perdoado.
+    expect(furosDeModulo(pm, leit, TODOS)).toHaveLength(2);
+  });
+
   it("🔴 nenhum par NOVO de módulo-que-não-pode-ler", () => {
     const { porModulo } = tabelasPorModulo(SRC);
-    const furos = furosDeModulo(porModulo, leitores, TODOS);
+    const furos = furosDeModulo(porModulo, leitores, TODOS, PROPRIO);
 
     const novos = furos.filter(f => !CONHECIDOS.includes(f));
     expect(novos,
