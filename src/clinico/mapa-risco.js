@@ -4,6 +4,12 @@
 // ordenadas do mais grave ao menos grave, para a enfermagem priorizar.
 
 const ORD = { vermelho: 0, laranja: 1, amarelo: 2, verde: 3 };
+// 🔴 LEITO SEM NENHUMA ESCALA NÃO É LEITO SEM RISCO. Antes ele ia para o
+// FIM da lista (pior = null), abaixo dos verdes — a tela punha quem ninguém
+// avaliou no lugar de quem foi avaliado e está bem. Agora fica logo abaixo
+// do laranja: depois do risco alto CONHECIDO, antes do risco baixo
+// conhecido. Risco que não se mediu é uma tarefa pendente.
+const ORD_SEM_ESCALA = 1.5;
 // As escalas que compõem o mapa de RISCO (não o de consciência/sedação).
 export const RISCO_TIPOS = ["braden", "morse", "flebite"];
 
@@ -45,6 +51,15 @@ export function montarMapaRisco(leitosOcupados, escalas, lpp) {
       braden: esc.braden || null, morse: esc.morse || null, flebite: esc.flebite || null,
       lpp: { total: lppList.length, adquiridas: lppList.filter(l => l.presente_admissao === false).length },
       pior: piorNivel(niveis),
+      // As escalas de risco que este leito NUNCA teve — "não aplicada" é
+      // diferente de "aplicada e sem risco", e a tela precisa dizer qual é.
+      faltam: RISCO_TIPOS.filter(t => !esc[t]),
+      semEscala: RISCO_TIPOS.every(t => !esc[t]),
     };
-  }).sort((a, b) => (ORD[a.pior] ?? 9) - (ORD[b.pior] ?? 9));
+  }).sort((a, b) => ordem(a) - ordem(b));
+}
+
+function ordem(linha) {
+  if (linha.pior && ORD[linha.pior] != null) return ORD[linha.pior];
+  return linha.semEscala ? ORD_SEM_ESCALA : 9;
 }
