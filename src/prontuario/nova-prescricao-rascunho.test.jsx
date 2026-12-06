@@ -71,6 +71,7 @@ describe("copiar a anterior", () => {
     expect(screen.getByText("Dipirona 500 mg")).toBeTruthy();
     expect(screen.getByText(/COPIADO · revise/)).toBeTruthy();
     expect(screen.getByText(/Revise dose, via e duração/)).toBeTruthy();
+    expect(screen.getByText(/da prescrição de 05\/12\/2026/)).toBeTruthy();
     fireEvent.click(botao);
     expect(screen.getAllByText("Dipirona 500 mg")).toHaveLength(1);
     expect(screen.getByText(/já estão neste rascunho/)).toBeTruthy();

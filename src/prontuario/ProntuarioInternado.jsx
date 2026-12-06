@@ -17,7 +17,7 @@ import {
   horariosDoDia, checarAprazamento, serieSinaisVitais, scoreAlertaPrecoce, ESCALA_ALERTA,
   timelineEpisodio,
 } from "../clinico/prontuario.js";
-import { diaLocal } from "../util/datas.js";
+import { diaLocal, fmtDataBR } from "../util/datas.js";
 import { situacaoAlergica } from "../clinico/alergias.js";
 import { contextoDoInternado } from "./contexto-internado.js";
 import { analisarPrescricaoClinica, FARM_GRAV } from "../clinico/alertas.js";
@@ -610,7 +610,7 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
       {botaoNova}
       {painelAprazamento}
       <div style={{ ...cartao, display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-        <strong style={{ fontSize: 13.5 }}>Prescrição {presc.tipo} de {presc.data_referencia}</strong>
+        <strong style={{ fontSize: 13.5 }}>Prescrição {presc.tipo === "enfermagem" ? "de enfermagem" : "médica"} de {fmtDataBR(presc.data_referencia)}</strong>
         <SeloFarmacia validacoes={validacoesFarmacia} prescricao={presc} />
         <span style={{ fontSize: 12, color: cor.txt3 }}>assinada por {presc.prescritor_nome || presc.usuario} em {dataHora(presc.assinada_em)}</span>
       </div>

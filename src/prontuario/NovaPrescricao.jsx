@@ -27,6 +27,7 @@ import { salvarRascunhoPrescricao, descartarRascunhoPrescricao, rebasearRascunho
          lerPrescricoesAgora, liberarPrescricao } from "./dados.js";
 import { copiarAnterior, rascunhoDesatualizado } from "./prescricao-rascunho.js";
 import { naoDeuParaLer } from "../util/leitura.js";
+import { fmtDataBR } from "../util/datas.js";
 
 const VIAS = ["VO", "EV", "IM", "SC", "SL", "IN", "TOP", "RET", "OFT", "NAS", "SNE"];
 const FREQS = [
@@ -130,7 +131,7 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
     setAviso({
       tom: r.copiados ? "atencao" : "ok",
       texto: r.copiados
-        ? `${r.copiados} item(ns) copiado(s) da prescrição de ${prescricaoAnterior?.data_referencia || "antes"}${r.repetidos ? ` (${r.repetidos} já estava(m) aqui)` : ""}. Revise dose, via e duração de cada um antes de liberar — a duração vem como estava escrita na anterior.`
+        ? `${r.copiados} item(ns) copiado(s) da prescrição de ${prescricaoAnterior?.data_referencia ? fmtDataBR(prescricaoAnterior.data_referencia) : "antes"}${r.repetidos ? ` (${r.repetidos} já estava(m) aqui)` : ""}. Revise dose, via e duração de cada um antes de liberar — a duração vem como estava escrita na anterior.`
         : "Todos os itens da prescrição anterior já estão neste rascunho.",
     });
   }
@@ -219,7 +220,7 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
           </select>
           {prescricaoAnterior && (
             <span style={{ fontSize: 11.5, color: "#d97706" }}>
-              substitui a prescrição de {prescricaoAnterior.data_referencia}
+              substitui a prescrição de {fmtDataBR(prescricaoAnterior.data_referencia)}
             </span>
           )}
           <button onClick={fechar} style={{ marginLeft: "auto", background: "transparent", color: "var(--text-muted)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px 12px", fontSize: 12.5, cursor: "pointer" }}>Fechar</button>
