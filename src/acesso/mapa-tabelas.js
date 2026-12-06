@@ -209,6 +209,10 @@ export const MAPA_TABELAS = {
   pep_medicamentos_uso:     ["paciente"],
   pep_prescricao_eventos:   ["paciente"],
   pep_prescricao_itens:     ["paciente"],
+  // 🔴 SÓ O AUTOR. A prescrição "sem liberar" é do médico que a escreve:
+  // nem o colega do plantão, nem a farmácia, nem a enfermagem a veem — o que
+  // ninguém liberou não é prescrição. Ver migracao-pep-prescricao-rascunho.sql.
+  pep_prescricao_rascunhos: [PROPRIO],
   pep_prescricoes:          ["paciente"],
   pep_reconciliacao_itens:  ["paciente"],
   pep_reconciliacoes:       ["paciente"],
@@ -362,7 +366,7 @@ export const SENSIVEIS = new Set([
   "pep_acessos", "pep_administracoes", "pep_alergias", "pep_anamneses",
   "pep_anotacoes_enfermagem", "pep_aprazamentos", "pep_condicoes",
   "pep_episodios", "pep_evolucoes", "pep_medicamentos_uso",
-  "pep_prescricao_eventos", "pep_prescricao_itens", "pep_prescricoes",
+  "pep_prescricao_eventos", "pep_prescricao_itens", "pep_prescricao_rascunhos", "pep_prescricoes",
   "pep_reconciliacao_itens", "pep_reconciliacoes", "pep_sinais_vitais",
   "pep_sumarios_alta",
   "prot_ativacoes", "prot_bundle_itens",

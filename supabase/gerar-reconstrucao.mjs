@@ -351,6 +351,10 @@ const ORDEM = [
   "migracao-perfis-executivo.sql",
   // Acrescenta colunas em `pep_aprazamentos`, que vem da pep-fase1.
   "migracao-aprazamento-cancelar.sql",
+  // A prescrição "sem liberar": tabela nova com FK para pep_episodios e
+  // pep_prescricoes (pep-fase1) e políticas que usam pode_editar
+  // (acesso-funcoes). Antes do rls-leitura, que recria a leitura dela igual.
+  "migracao-pep-prescricao-rascunho.sql",
   // Por último de propósito: reescreve as políticas de SELECT de TODAS as
   // tabelas criadas acima — inclusive as da Laura, que subiram SEM RLS. Num
   // banco novo, é o que impede o hospital de nascer com a leitura aberta.

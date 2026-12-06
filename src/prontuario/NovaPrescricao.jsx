@@ -11,12 +11,23 @@
 //    acesso. Prescrição médica é do médico; prescrição de enfermagem é
 //    privativa do enfermeiro (COFEN 736/2024, arts. 6º e 7º). Um
 //    adm_master administrativo não assina nenhuma das duas.
+//
+// 3. "SEM LIBERAR" × "LIBERADA" (12/2026, auditoria Valentrax × Tasy).
+//    O que se monta aqui é um RASCUNHO gravado no banco, que só o autor vê:
+//    fechar a tela, trocar de item ou a sessão cair não perde nada. LIBERAR
+//    é o ato que assina — daí em diante é registro definitivo. As regras
+//    estão em `prescricao-rascunho.js`; o banco, em
+//    supabase/migracao-pep-prescricao-rascunho.sql.
 // ═══════════════════════════════════════════════════════════
 
 import { useState, useMemo } from "react";
 import { analisarPrescricaoClinica, FARM_GRAV } from "../clinico/alertas.js";
 import { podeClinico, motivoDaRecusa, assinaturaDe } from "../clinico/papeis.js";
-import { assinarPrescricao } from "./dados.js";
+import { salvarRascunhoPrescricao, descartarRascunhoPrescricao, rebasearRascunhoPrescricao,
+         lerPrescricoesAgora, liberarPrescricao } from "./dados.js";
+import { copiarAnterior, rascunhoDesatualizado } from "./prescricao-rascunho.js";
+import { naoDeuParaLer } from "../util/leitura.js";
+import { fmtDataBR } from "../util/datas.js";
 
 const VIAS = ["VO", "EV", "IM", "SC", "SL", "IN", "TOP", "RET", "OFT", "NAS", "SNE"];
 const FREQS = [
@@ -33,13 +44,32 @@ const inp = { background: "var(--input-bg)", border: "1px solid var(--border)", 
 const lbl = { fontSize: 10.5, color: "var(--text-muted)", display: "block", marginBottom: 3 };
 const cartao = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
 
-export default function NovaPrescricao({ sb, episodio, currentUser, medById, meds = [], interacoes = [], incompatY = [], ctx = {}, prescricaoAnterior, onPronto, onCancelar }) {
-  const [tipo, setTipo] = useState("medica");
-  const [itens, setItens] = useState([]);
-  const [obs, setObs] = useState("");
+const horaDe = d => (d ? new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "");
+const dataHoraDe = d => (d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+
+/*
+ * `rascunho`: o rascunho deste autor para esta internação, se houver — a
+ * tela abre nele. `itensAnteriores`: os itens ATIVOS da prescrição vigente,
+ * para "copiar a anterior" (suspenso não volta por cópia).
+ */
+export default function NovaPrescricao({ sb, episodio, currentUser, medById, meds = [], interacoes = [], incompatY = [], ctx = {}, prescricaoAnterior, itensAnteriores = [], rascunho = null, onPronto, onCancelar }) {
+  const [tipo, setTipo] = useState(rascunho?.tipo || "medica");
+  const [itens, setItens] = useState(Array.isArray(rascunho?.itens) ? rascunho.itens : []);
+  const [obs, setObs] = useState(rascunho?.observacao || "");
+  // O rascunho como o banco o tem. `null` = ainda não foi gravado.
+  const [gravado, setGravado] = useState(rascunho);
+  const [mudouDesdeSalvar, setMudouDesdeSalvar] = useState(false);
+  const [aviso, setAviso] = useState(null);           // { tom, texto }
+  // Outra prescrição foi liberada enquanto este rascunho estava aberto.
+  const [desatualizado, setDesatualizado] = useState(null);   // a vigente nova
   const [f, setF] = useState({ tipo: "medicamento", medicamento_id: "", descricao: "", dose_valor: "", dose_unidade: "mg", via: "VO", frequencia: "6/6h (4x)", duracao_dias: "", observacao: "" });
   const [salvando, setSalvando] = useState(false);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  // Toda mudança no que vai ser liberado marca o rascunho como não salvo.
+  const mudar = fn => (...a) => { fn(...a); setMudouDesdeSalvar(true); };
+  const setItensM = mudar(setItens);
+  const setObsM = mudar(setObs);
+  const setTipoM = mudar(setTipo);
 
   const ato = tipo === "medica" ? "prescricao_medica" : "prescricao_enfermagem";
   const pode = podeClinico(currentUser, ato);
@@ -60,7 +90,7 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
     const desc = med ? med.nome : f.descricao.trim();
     if (!desc) return;
     const fr = FREQS.find(x => x.label === f.frequencia);
-    setItens(p => [...p, {
+    setItensM(p => [...p, {
       tipo: f.tipo,
       medicamento_id: med ? Number(f.medicamento_id) : null,
       descricao: desc,
@@ -75,23 +105,102 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
     setF(p => ({ ...p, medicamento_id: "", descricao: "", dose_valor: "", duracao_dias: "", observacao: "" }));
   }
 
-  async function assinar() {
+  /** Grava o rascunho como está na tela. Devolve o rascunho gravado, ou null. */
+  async function salvar({ silencioso = false } = {}) {
+    const r = await salvarRascunhoPrescricao(sb, episodio, {
+      id: gravado?.id || null, tipo, itens, observacao: obs,
+      // Só conta na criação: a vigente de QUANDO o rascunho nasceu.
+      baseId: prescricaoAnterior?.id ?? null,
+    });
+    if (!r.ok) { setAviso({ tom: "erro", texto: r.erro }); return null; }
+    setGravado(r.rascunho);
+    setMudouDesdeSalvar(false);
+    if (!silencioso) setAviso({ tom: "ok", texto: `Rascunho salvo às ${horaDe(r.rascunho.atualizado_em)}. Só você vê — nada vai para a farmácia nem para a enfermagem antes de liberar.` });
+    return r.rascunho;
+  }
+
+  async function salvarRascunho() {
+    setSalvando(true);
+    await salvar();
+    setSalvando(false);
+  }
+
+  function copiar() {
+    const r = copiarAnterior(itens, itensAnteriores);
+    if (r.copiados) setItensM(r.itens);
+    setAviso({
+      tom: r.copiados ? "atencao" : "ok",
+      texto: r.copiados
+        ? `${r.copiados} item(ns) copiado(s) da prescrição de ${prescricaoAnterior?.data_referencia ? fmtDataBR(prescricaoAnterior.data_referencia) : "antes"}${r.repetidos ? ` (${r.repetidos} já estava(m) aqui)` : ""}. Revise dose, via e duração de cada um antes de liberar — a duração vem como estava escrita na anterior.`
+        : "Todos os itens da prescrição anterior já estão neste rascunho.",
+    });
+  }
+
+  async function liberar() {
     if (!pode || !itens.length) return;
     const graves = alertas.filter(a => a.gravidade === "alta");
     if (graves.length && !confirm(
       `Esta prescrição tem ${graves.length} alerta(s) de gravidade ALTA:\n\n` +
       graves.map(a => `• ${a.titulo}: ${a.detalhe}`).join("\n\n") +
-      `\n\nAssinar mesmo assim?`)) return;
-    if (!confirm("A prescrição é assinada com data/hora e NÃO pode ser editada nem apagada. Confirma?")) return;
+      `\n\nLiberar mesmo assim?`)) return;
+    if (!confirm("Liberar assina a prescrição com data/hora. Depois de liberada ela NÃO pode ser editada nem apagada — só suspensa item a item ou substituída por outra. Confirma?")) return;
 
     setSalvando(true);
-    // `currentUser` inteiro, não só o nome: a camada de dados congela
-    // conselho e registro dentro da prescrição (CFM 2.299/2021, art. 2º).
-    await assinarPrescricao(sb, episodio, {
-      itens, tipo, observacao: obs, substituiId: prescricaoAnterior?.id || null,
-    }, currentUser);
+    setAviso(null);
+    try {
+      // 1) o que está na tela vai para o rascunho — é ELE que se libera.
+      const r = (mudouDesdeSalvar || !gravado) ? await salvar({ silencioso: true }) : gravado;
+      if (!r) return;
+
+      // 2) 🔴 a prescrição vigente AGORA, lida do banco — a da tela pode ter
+      // horas. Se outra foi liberada no meio, liberar esta a substituiria
+      // sem que o autor a tivesse visto. O banco também recusa; conferir
+      // aqui é o que deixa a tela MOSTRAR a nova em vez de só recusar.
+      const agora = await lerPrescricoesAgora(sb, episodio.id);
+      if (naoDeuParaLer(agora)) {
+        setAviso({ tom: "erro", texto: "Não consegui conferir a prescrição atual do paciente, e por isso NADA foi liberado. O rascunho está salvo. Tente de novo." });
+        return;
+      }
+      const conf = rascunhoDesatualizado(r, agora);
+      if (conf.desatualizado) { setDesatualizado(conf.vigente || { id: null }); return; }
+
+      // 3) libera — cabeçalho, itens e o fim do rascunho numa transação.
+      // `currentUser` inteiro: a camada de dados congela conselho e
+      // registro dentro da prescrição (CFM 2.299/2021, art. 2º).
+      const lib = await liberarPrescricao(sb, r, currentUser);
+      if (!lib.ok) { setAviso({ tom: "erro", texto: lib.erro }); return; }
+      onPronto?.();
+    } finally {
+      setSalvando(false);
+    }
+  }
+
+  /** O autor viu a prescrição nova e decide seguir: o rascunho passa a substituí-la. */
+  async function revisadoSeguir() {
+    if (!gravado?.id) return;
+    setSalvando(true);
+    const ok = await rebasearRascunhoPrescricao(sb, gravado.id, desatualizado?.id ?? null);
     setSalvando(false);
-    onPronto?.();
+    if (!ok) { setAviso({ tom: "erro", texto: "Não consegui atualizar o rascunho. O aviso vermelho no topo diz o motivo." }); return; }
+    setGravado(g => ({ ...g, base_prescricao_id: desatualizado?.id ?? null }));
+    setDesatualizado(null);
+    setAviso({ tom: "ok", texto: "Rascunho atualizado: ao liberar, ele substitui a prescrição que você acabou de ver. Libere quando estiver pronto." });
+  }
+
+  async function descartar() {
+    if (!gravado?.id) { onCancelar?.(); return; }
+    if (!confirm("Descartar o rascunho? Os itens montados aqui se perdem. Nenhuma prescrição liberada é afetada.")) return;
+    setSalvando(true);
+    const r = await descartarRascunhoPrescricao(sb, gravado.id);
+    setSalvando(false);
+    if (!r.ok) { setAviso({ tom: "erro", texto: r.erro }); return; }
+    onCancelar?.();
+  }
+
+  function fechar() {
+    if (mudouDesdeSalvar && itens.length &&
+        !confirm("Há mudanças que ainda não foram salvas no rascunho. Fechar sem salvar?")) return;
+    onCancelar?.();
   }
 
   const medsOrdenados = useMemo(
@@ -101,17 +210,20 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
     <div>
       <div style={cartao}>
         <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", marginBottom: 12 }}>
-          <strong style={{ fontSize: 14 }}>Nova prescrição</strong>
-          <select value={tipo} onChange={e => setTipo(e.target.value)} style={{ ...inp, width: "auto" }}>
+          <strong style={{ fontSize: 14 }}>{gravado ? "Prescrição sem liberar" : "Nova prescrição"}</strong>
+          <span style={{ fontSize: 10.5, fontWeight: 800, color: "#d97706", background: "#d977061a", border: "1px solid #d9770655", borderRadius: 99, padding: "2px 9px" }}>
+            RASCUNHO · só você vê
+          </span>
+          <select value={tipo} onChange={e => setTipoM(e.target.value)} style={{ ...inp, width: "auto" }}>
             <option value="medica">Prescrição médica</option>
             <option value="enfermagem">Prescrição de enfermagem</option>
           </select>
           {prescricaoAnterior && (
             <span style={{ fontSize: 11.5, color: "#d97706" }}>
-              substitui a prescrição de {prescricaoAnterior.data_referencia}
+              substitui a prescrição de {fmtDataBR(prescricaoAnterior.data_referencia)}
             </span>
           )}
-          <button onClick={onCancelar} style={{ marginLeft: "auto", background: "transparent", color: "var(--text-muted)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px 12px", fontSize: 12.5, cursor: "pointer" }}>Cancelar</button>
+          <button onClick={fechar} style={{ marginLeft: "auto", background: "transparent", color: "var(--text-muted)", border: "1px solid var(--border)", borderRadius: 6, padding: "6px 12px", fontSize: 12.5, cursor: "pointer" }}>Fechar</button>
         </div>
 
         {!pode && (
@@ -124,6 +236,15 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
             Seu cadastro não tem registro de conselho. A prescrição sai assinada com seu nome, mas incompleta
             para a CFM 2.299/2021 — peça ao administrador para incluir seu {assinatura.conselho || "conselho"}.
           </div>
+        )}
+
+        {/* COPIAR A ANTERIOR — o ponto de partida de quem represcreve o dia
+            seguinte. Só os itens ATIVOS: o suspenso não volta por cópia. */}
+        {itensAnteriores.length > 0 && (
+          <button onClick={copiar} disabled={salvando}
+            style={{ background: "transparent", color: "#38bdf8", border: "1px solid #38bdf866", borderRadius: 6, padding: "7px 13px", fontWeight: 700, fontSize: 12.5, cursor: "pointer", marginBottom: 12 }}>
+            Copiar prescrição anterior ({itensAnteriores.length} {itensAnteriores.length === 1 ? "item ativo" : "itens ativos"})
+          </button>
         )}
 
         {/* CONSTRUTOR DE ITEM */}
@@ -177,6 +298,34 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
         </div>
       </div>
 
+      {desatualizado && (
+        <div role="alert" style={{ ...cartao, borderLeft: "4px solid #f43f5e", background: "#f43f5e10" }}>
+          <div style={{ fontSize: 13.5, fontWeight: 800, color: "#f43f5e", marginBottom: 6 }}>
+            Outra prescrição foi liberada enquanto este rascunho estava aberto
+          </div>
+          <div style={{ fontSize: 12.5, color: "var(--text-3)", marginBottom: 10 }}>
+            {desatualizado.id
+              ? <>Liberada {desatualizado.prescritor_nome ? <>por <strong>{desatualizado.prescritor_nome}</strong> </> : null}em {dataHoraDe(desatualizado.assinada_em)}. </>
+              : null}
+            Liberar este rascunho agora a substituiria. Feche, veja a prescrição atual na aba Prescrição — o rascunho continua salvo — e volte.
+            Se já viu e o seu rascunho deve valer no lugar dela, siga.
+          </div>
+          <button onClick={revisadoSeguir} disabled={salvando}
+            style={{ background: "transparent", color: "#f43f5e", border: "1px solid #f43f5e88", borderRadius: 6, padding: "7px 13px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>
+            Já revisei — o rascunho substitui a atual
+          </button>
+        </div>
+      )}
+
+      {aviso && (
+        <div role={aviso.tom === "erro" ? "alert" : "status"}
+          style={{ ...cartao, fontSize: 12.5, fontWeight: 600,
+                   color: aviso.tom === "erro" ? "#f43f5e" : aviso.tom === "atencao" ? "#d97706" : "#34d399",
+                   borderLeft: `4px solid ${aviso.tom === "erro" ? "#f43f5e" : aviso.tom === "atencao" ? "#d97706" : "#34d399"}` }}>
+          {aviso.texto}
+        </div>
+      )}
+
       {/* ALERTAS — antes de assinar, não depois */}
       {alertas.length > 0 && (
         <div style={{ ...cartao, borderLeft: "4px solid #f43f5e" }}>
@@ -205,23 +354,37 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
                 <strong style={{ fontSize: 13 }}>{i.descricao}</strong>
                 <span style={{ fontSize: 12, color: "var(--text-3)" }}>{i.dose} · {i.via} · {i.frequencia}</span>
                 {i.se_necessario && <span style={{ fontSize: 10, fontWeight: 800, color: "#d97706" }}>SOS</span>}
-                <button onClick={() => setItens(p => p.filter((_, x) => x !== k))}
+                {i.copiado && <span title="Veio da prescrição anterior — revise antes de liberar" style={{ fontSize: 10, fontWeight: 800, color: "#38bdf8" }}>COPIADO · revise</span>}
+                <button onClick={() => setItensM(p => p.filter((_, x) => x !== k))}
                   style={{ marginLeft: "auto", background: "none", border: "none", color: "#f43f5e", cursor: "pointer", fontSize: 16 }}>×</button>
               </div>
             ))}
 
-        <textarea value={obs} onChange={e => setObs(e.target.value)} rows={2} placeholder="Observação da prescrição (opcional)"
+        <textarea value={obs} onChange={e => setObsM(e.target.value)} rows={2} placeholder="Observação da prescrição (opcional)"
           style={{ ...inp, marginTop: 10, resize: "vertical", fontFamily: "inherit" }} />
 
-        <button onClick={assinar} disabled={!pode || !itens.length || salvando}
+        <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
+          <button onClick={salvarRascunho} disabled={!pode || salvando || (!mudouDesdeSalvar && !!gravado)}
+            style={{ background: "transparent", color: "#d97706", border: "1px solid #d9770688", borderRadius: 7, padding: "10px 14px",
+                     fontWeight: 700, fontSize: 13, cursor: pode ? "pointer" : "not-allowed" }}>
+            {gravado && !mudouDesdeSalvar ? `Rascunho salvo às ${horaDe(gravado.atualizado_em)}` : "Salvar rascunho"}
+          </button>
+          {gravado && (
+            <button onClick={descartar} disabled={salvando}
+              style={{ background: "transparent", color: "var(--text-muted)", border: "1px solid var(--border)", borderRadius: 7, padding: "10px 14px", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+              Descartar rascunho
+            </button>
+          )}
+        </div>
+        <button onClick={liberar} disabled={!pode || !itens.length || salvando}
           style={{ width: "100%", marginTop: 10, background: pode && itens.length ? "linear-gradient(90deg, #2dd4bf, #38bdf8)" : "var(--bg-2)",
                    color: pode && itens.length ? "#062a35" : "var(--text-muted)", border: "none", borderRadius: 7,
                    padding: "11px", fontWeight: 800, fontSize: 13.5, cursor: pode && itens.length ? "pointer" : "not-allowed" }}>
-          {salvando ? "Assinando…" : `Assinar prescrição${assinatura.registro_conselho ? ` — ${assinatura.conselho} ${assinatura.registro_conselho}` : ""}`}
+          {salvando ? "Aguarde…" : `Liberar prescrição${assinatura.registro_conselho ? ` — ${assinatura.conselho} ${assinatura.registro_conselho}` : ""}`}
         </button>
         <div style={{ fontSize: 10.5, color: "var(--text-muted)", marginTop: 7 }}>
-          Assinada como <strong>{assinatura.profissional_nome}</strong> com data/hora. Registro imutável —
-          correção se faz por nova prescrição que substitui esta.
+          Liberar assina como <strong>{assinatura.profissional_nome}</strong>, com data/hora. Até liberar, é rascunho: só você vê, e
+          dá para mudar ou descartar. Depois, é registro imutável — correção se faz por nova prescrição que substitui esta.
         </div>
       </div>
     </div>

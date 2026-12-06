@@ -17,7 +17,7 @@ import {
   horariosDoDia, checarAprazamento, serieSinaisVitais, scoreAlertaPrecoce, ESCALA_ALERTA,
   timelineEpisodio,
 } from "../clinico/prontuario.js";
-import { diaLocal } from "../util/datas.js";
+import { diaLocal, fmtDataBR } from "../util/datas.js";
 import { situacaoAlergica } from "../clinico/alergias.js";
 import { contextoDoInternado } from "./contexto-internado.js";
 import { analisarPrescricaoClinica, FARM_GRAV } from "../clinico/alertas.js";
@@ -45,6 +45,7 @@ import { comoExibir } from "../pacientes/identidade.js";
 import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
 import { linhaDoLocal } from "./layout-lateral.js";
 import { AbaExames } from "../sadt/AbaExames.jsx";
+import { naoDeuParaLer } from "../util/leitura.js";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", sup2: "var(--surface-2)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const cartao = { background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
@@ -107,6 +108,10 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
   const alergia = situacaoAlergica(d.alergias);
   const presc = prescricaoVigente(d.prescricoes);
   const itens = presc ? itensAtivos(d.itens.filter(i => i.prescricao_id === presc.id), d.eventos) : [];
+  // O rascunho DESTE usuário (o RLS só devolve o de quem está logado).
+  // Leitura que falhou não vira "você não tem rascunho": a aba avisa.
+  const meuRascunho = naoDeuParaLer(d.rascunhos) ? null : (d.rascunhos[0] || null);
+  const rascunhoIlegivel = naoDeuParaLer(d.rascunhos);
   const serie = serieSinaisVitais(d.sinais);
   const ultimo = serie[serie.length - 1] || null;
   const news = scoreAlertaPrecoce(ultimo);
@@ -141,12 +146,13 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
           prescrevendo
             ? <NovaPrescricao sb={sb} episodio={ep} currentUser={currentUser}
                 medById={medById} meds={Object.values(medById)} interacoes={interacoes} incompatY={incompatY}
-                ctx={ctx} prescricaoAnterior={presc}
+                ctx={ctx} prescricaoAnterior={presc} itensAnteriores={itens} rascunho={meuRascunho}
                 onPronto={() => { setPrescrevendo(false); recarregar(); }}
-                onCancelar={() => setPrescrevendo(false)} />
+                onCancelar={() => { setPrescrevendo(false); recarregar(); }} />
             : <Prescricao presc={presc} itens={itens} alertas={alertas} adms={d.administracoes} ep={ep} validacoesFarmacia={d.validacoesFarmacia}
                 aprazamentos={d.aprazamentos}
                 canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar}
+                rascunho={meuRascunho} rascunhoIlegivel={rascunhoIlegivel}
                 onNova={() => setPrescrevendo(true)} />
         )}
         {aba === "reconciliacao" && (
@@ -374,17 +380,39 @@ function SeloFarmacia({ validacoes, prescricao }) {
   );
 }
 
-function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarmacia, aprazamentos, onOk, onNova }) {
+function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarmacia, aprazamentos, onOk, onNova, rascunho = null, rascunhoIlegivel = false }) {
   const [aprazando, setAprazando] = useState(null);   // { item, doses, erro }
   const podePrescrever = podeClinico(user, "prescricao_medica") || podeClinico(user, "prescricao_enfermagem");
+  const nRasc = Array.isArray(rascunho?.itens) ? rascunho.itens.length : 0;
+  // 🔴 COM RASCUNHO, O BOTÃO CONTINUA O RASCUNHO. Abrir uma prescrição em
+  // branco ao lado dele faria o médico montar tudo de novo — ou, pior,
+  // liberar a nova esquecendo os itens que estavam no rascunho.
   const botaoNova = canEdit && (
     podePrescrever
-      ? <button onClick={onNova} style={{ ...btn("#2dd4bf"), marginBottom: 14 }}>+ Nova prescrição</button>
+      ? (rascunho
+          ? (
+            <div style={{ ...cartao, borderLeft: "4px solid #d97706", background: "#d9770610", display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+              <div style={{ flex: 1, minWidth: 220 }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: "#d97706" }}>Você tem uma prescrição sem liberar</div>
+                <div style={{ fontSize: 12, color: cor.txt3 }}>
+                  {nRasc} item(ns) · salva em {dataHora(rascunho.atualizado_em)} · só você vê. Nada dela chega à farmácia ou à enfermagem antes de liberar.
+                </div>
+              </div>
+              <button onClick={onNova} style={btn("#d97706")}>Continuar rascunho</button>
+            </div>
+          )
+          : <button onClick={onNova} style={{ ...btn("#2dd4bf"), marginBottom: 14 }}>+ Nova prescrição</button>)
       : <div style={{ ...cartao, fontSize: 12, color: "#d97706", background: "#d9770612" }}>{motivoDaRecusa(user, "prescricao_medica")}</div>
+  );
+  const avisoIlegivel = rascunhoIlegivel && canEdit && podePrescrever && (
+    <div role="status" style={{ ...cartao, fontSize: 12, color: "#d97706", background: "#d9770612" }}>
+      Não consegui verificar se você tem uma prescrição sem liberar para este paciente. Se começar uma nova e já houver rascunho, o banco recusa a segunda.
+    </div>
   );
 
   if (!presc) return (
     <div>
+      {avisoIlegivel}
       {botaoNova}
       <div style={{ ...cartao, fontSize: 12.5, color: cor.mut }}>Nenhuma prescrição assinada para esta internação.</div>
     </div>
@@ -578,10 +606,11 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
 
   return (
     <div>
+      {avisoIlegivel}
       {botaoNova}
       {painelAprazamento}
       <div style={{ ...cartao, display: "flex", gap: 12, alignItems: "baseline", flexWrap: "wrap" }}>
-        <strong style={{ fontSize: 13.5 }}>Prescrição {presc.tipo} de {presc.data_referencia}</strong>
+        <strong style={{ fontSize: 13.5 }}>Prescrição {presc.tipo === "enfermagem" ? "de enfermagem" : "médica"} de {fmtDataBR(presc.data_referencia)}</strong>
         <SeloFarmacia validacoes={validacoesFarmacia} prescricao={presc} />
         <span style={{ fontSize: 12, color: cor.txt3 }}>assinada por {presc.prescritor_nome || presc.usuario} em {dataHora(presc.assinada_em)}</span>
       </div>
