@@ -5,7 +5,39 @@
 // `layout-lateral.js`, que é puro e testado. Aqui é só desenho.
 // ═══════════════════════════════════════════════════════════
 
+import { useLayoutEffect, useRef } from "react";
 import { gruposDoProntuario, textoDaAlergia } from "./layout-lateral.js";
+
+/**
+ * A altura da barra, para quem fica preso logo abaixo dela.
+ *
+ * 🔴 NÃO É NÚMERO FIXO. A barra quebra em duas ou três linhas quando a tela
+ * estreita (os selos descem); com 74 px fixos, a 770 px de largura ela
+ * tinha 106 px e cobria o topo da lista lateral. A barra se mede e publica
+ * a altura numa variável CSS no elemento pai — a lista, que está dentro
+ * dele, herda a variável.
+ */
+export const VAR_ALTURA_BARRA = "--altura-barra-paciente";
+/** Respiro entre a barra e o que fica preso embaixo (o `marginBottom` dela). */
+const RESPIRO = 14;
+/** A altura da barra numa linha só — usada até a primeira medição. */
+const ALTURA_DE_UMA_LINHA = 60;
+export const TOPO_ABAIXO_DA_BARRA = `calc(var(${VAR_ALTURA_BARRA}, ${ALTURA_DE_UMA_LINHA}px) + ${RESPIRO}px)`;
+
+function usePublicarAltura(ref) {
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const pai = el?.parentElement;
+    if (!pai) return undefined;
+    const publicar = () => pai.style.setProperty(VAR_ALTURA_BARRA, `${el.offsetHeight}px`);
+    publicar();
+    // Sem ResizeObserver (navegador antigo, jsdom), fica a medição inicial.
+    if (typeof ResizeObserver !== "function") return () => pai.style.removeProperty(VAR_ALTURA_BARRA);
+    const ro = new ResizeObserver(publicar);
+    ro.observe(el);
+    return () => { ro.disconnect(); pai.style.removeProperty(VAR_ALTURA_BARRA); };
+  }, [ref]);
+}
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const TONS = {
@@ -46,10 +78,12 @@ function Selo({ tom = "neutro", children, title }) {
  */
 export function BarraDoPaciente({ iniciais, prontuario, perfil, local, alergia, news, reconciliacaoPendente }) {
   const a = textoDaAlergia(alergia);
+  const ref = useRef(null);
+  usePublicarAltura(ref);
   return (
-    <div role="region" aria-label="Identificação do paciente"
+    <div ref={ref} role="region" aria-label="Identificação do paciente"
       style={{ position: "sticky", top: 0, zIndex: 5, background: cor.sup, border: `1px solid ${cor.borda}`,
-               borderRadius: 10, padding: "10px 14px", marginBottom: 14, display: "flex", alignItems: "center",
+               borderRadius: 10, padding: "10px 14px", marginBottom: RESPIRO, display: "flex", alignItems: "center",
                gap: 12, flexWrap: "wrap",
                // A área que rola tem respiro no topo, e o que passa por baixo
                // da barra aparecia nessa faixa, acima dela. A sombra sólida
@@ -77,7 +111,7 @@ export function BarraDoPaciente({ iniciais, prontuario, perfil, local, alergia, 
 export function NavLateral({ aba, onAba, contagens, pendencias }) {
   return (
     <nav aria-label="Itens do prontuário"
-      style={{ width: 220, flexShrink: 0, position: "sticky", top: 74, alignSelf: "flex-start",
+      style={{ width: 220, flexShrink: 0, position: "sticky", top: TOPO_ABAIXO_DA_BARRA, alignSelf: "flex-start",
                background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "8px 6px" }}>
       {gruposDoProntuario({ contagens, pendencias }).map((g, gi) => (
         <div key={gi} style={{ marginTop: gi ? 8 : 0 }}>
