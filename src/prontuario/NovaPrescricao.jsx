@@ -26,17 +26,19 @@ import { podeClinico, motivoDaRecusa, assinaturaDe } from "../clinico/papeis.js"
 import { salvarRascunhoPrescricao, descartarRascunhoPrescricao, rebasearRascunhoPrescricao,
          lerPrescricoesAgora, liberarPrescricao } from "./dados.js";
 import { copiarAnterior, rascunhoDesatualizado } from "./prescricao-rascunho.js";
+import {
+  FREQUENCIAS, FORMULARIO_VAZIO, DILUENTES, DISPOSITIVOS_O2, FIO2_VENTURI, precisaDeFio2,
+  montarItem, padraoDoTipo, agruparItens, resumoDoItem,
+} from "./prescricao-grupos.js";
 import { naoDeuParaLer } from "../util/leitura.js";
 import { fmtDataBR } from "../util/datas.js";
 
-const VIAS = ["VO", "EV", "IM", "SC", "SL", "IN", "TOP", "RET", "OFT", "NAS", "SNE"];
-const FREQS = [
-  { label: "1x/dia", dia: 1 }, { label: "12/12h (2x)", dia: 2 }, { label: "8/8h (3x)", dia: 3 },
-  { label: "6/6h (4x)", dia: 4 }, { label: "4/4h (6x)", dia: 6 }, { label: "Dose única", dia: 1 },
-  { label: "Se necessário (SN)", dia: null },
-];
+const VIAS = ["VO", "EV", "IM", "SC", "SL", "IN", "INAL", "TOP", "RET", "OFT", "NAS", "SNE"];
+// Os tipos, na ordem dos grupos do Tasy (ver `GRUPOS` em prescricao-grupos.js).
 const TIPOS_ITEM = [
-  ["medicamento", "Medicamento"], ["dieta", "Dieta"],
+  ["dieta", "Dieta"],
+  ["medicamento", "Medicamento"], ["solucao", "Solução / soro"],
+  ["gasoterapia", "Gasoterapia (O₂)"],
   ["cuidado", "Cuidado de enfermagem"], ["procedimento", "Procedimento"],
 ];
 
@@ -62,9 +64,11 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
   const [aviso, setAviso] = useState(null);           // { tom, texto }
   // Outra prescrição foi liberada enquanto este rascunho estava aberto.
   const [desatualizado, setDesatualizado] = useState(null);   // a vigente nova
-  const [f, setF] = useState({ tipo: "medicamento", medicamento_id: "", descricao: "", dose_valor: "", dose_unidade: "mg", via: "VO", frequencia: "6/6h (4x)", duracao_dias: "", observacao: "" });
+  const [f, setF] = useState(FORMULARIO_VAZIO);
   const [salvando, setSalvando] = useState(false);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
+  // Trocar o tipo traz a via e a frequência de costume (soro EV; O₂ contínuo).
+  const setTipoItem = t => setF(p => ({ ...p, tipo: t, ...padraoDoTipo(t) }));
   // Toda mudança no que vai ser liberado marca o rascunho como não salvo.
   const mudar = fn => (...a) => { fn(...a); setMudouDesdeSalvar(true); };
   const setItensM = mudar(setItens);
@@ -85,24 +89,19 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
     return itens.length ? analisarPrescricaoClinica(paraMotor, ctx, medById, interacoes, incompatY) : [];
   }, [itens, ctx, medById, interacoes, incompatY]);
 
+  // A conta da vazão aparece ENQUANTO se preenche: quem prescreve vê
+  // "83,3 mL/h · 28 gotas/min" antes de adicionar, e percebe o "10 min" que
+  // devia ser "10 h".
+  const previa = useMemo(() => montarItem(f, { medById }), [f, medById]);
+
   function adicionar() {
-    const med = f.medicamento_id ? medById[f.medicamento_id] : null;
-    const desc = med ? med.nome : f.descricao.trim();
-    if (!desc) return;
-    const fr = FREQS.find(x => x.label === f.frequencia);
-    setItensM(p => [...p, {
-      tipo: f.tipo,
-      medicamento_id: med ? Number(f.medicamento_id) : null,
-      descricao: desc,
-      dose: f.dose_valor ? `${f.dose_valor} ${f.dose_unidade}` : null,
-      dose_valor: f.dose_valor ? Number(f.dose_valor) : null,
-      dose_unidade: f.dose_valor ? f.dose_unidade : null,
-      via: f.via, frequencia: f.frequencia, frequencia_dia: fr?.dia ?? null,
-      se_necessario: f.frequencia === "Se necessário (SN)",
-      duracao_dias: f.duracao_dias ? Number(f.duracao_dias) : null,
-      observacao: f.observacao || null,
-    }]);
-    setF(p => ({ ...p, medicamento_id: "", descricao: "", dose_valor: "", duracao_dias: "", observacao: "" }));
+    const r = montarItem(f, { medById });
+    if (r.erro) { setAviso({ tom: "erro", texto: r.erro }); return; }
+    setItensM(p => [...p, r.item]);
+    setAviso(r.avisos.length ? { tom: "atencao", texto: `${r.item.descricao}: ${r.avisos.join(" ")}` } : null);
+    // Volta ao formulário vazio, mas no MESMO tipo: quem prescreve três
+    // antibióticos não quer escolher "Medicamento" três vezes.
+    setF(p => ({ ...FORMULARIO_VAZIO, tipo: p.tipo, ...padraoDoTipo(p.tipo), via: p.via, frequencia: p.frequencia }));
   }
 
   /** Grava o rascunho como está na tela. Devolve o rascunho gravado, ou null. */
@@ -250,12 +249,12 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
         {/* CONSTRUTOR DE ITEM */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 8, alignItems: "end" }}>
           <div>
-            <label style={lbl}>Tipo</label>
-            <select value={f.tipo} onChange={e => set("tipo", e.target.value)} style={inp}>
+            <label style={lbl} htmlFor="np-tipo">Tipo</label>
+            <select id="np-tipo" value={f.tipo} onChange={e => setTipoItem(e.target.value)} style={inp}>
               {TIPOS_ITEM.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
             </select>
           </div>
-          {f.tipo === "medicamento" ? (
+          {f.tipo === "medicamento" && (
             <div style={{ gridColumn: "span 2" }}>
               <label style={lbl}>Medicamento</label>
               <select value={f.medicamento_id} onChange={e => set("medicamento_id", e.target.value)} style={inp}>
@@ -263,39 +262,139 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
                 {medsOrdenados.map(m => <option key={m.id} value={m.id}>{m.nome}</option>)}
               </select>
             </div>
-          ) : (
+          )}
+          {f.tipo === "solucao" && (
+            <>
+              <div>
+                <label style={lbl} htmlFor="np-solucao">Solução</label>
+                <select id="np-solucao" value={f.diluicao} onChange={e => set("diluicao", e.target.value)} style={inp}>
+                  {DILUENTES.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label style={lbl} htmlFor="np-aditivos">Aditivos (opcional)</label>
+                <input id="np-aditivos" value={f.aditivos} onChange={e => set("aditivos", e.target.value)} placeholder="Ex.: KCl 19,1% 10 mL" style={inp} />
+              </div>
+            </>
+          )}
+          {f.tipo === "gasoterapia" && (
+            <>
+              <div style={{ gridColumn: "span 2" }}>
+                <label style={lbl} htmlFor="np-disp">Dispositivo</label>
+                <select id="np-disp" value={f.o2_dispositivo} onChange={e => set("o2_dispositivo", e.target.value)} style={inp}>
+                  {DISPOSITIVOS_O2.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+                </select>
+              </div>
+              {precisaDeFio2(f.o2_dispositivo) ? (
+                <div>
+                  <label style={lbl} htmlFor="np-fio2">FiO₂ (%)</label>
+                  {f.o2_dispositivo === "venturi"
+                    ? <select id="np-fio2" value={f.o2_fio2} onChange={e => set("o2_fio2", e.target.value)} style={inp}>
+                        <option value="">Válvula…</option>
+                        {FIO2_VENTURI.map(v => <option key={v} value={v}>{v}%</option>)}
+                      </select>
+                    : <input id="np-fio2" type="number" value={f.o2_fio2} onChange={e => set("o2_fio2", e.target.value)} style={inp} />}
+                </div>
+              ) : (
+                <div>
+                  <label style={lbl} htmlFor="np-fluxo">Fluxo (L/min)</label>
+                  <input id="np-fluxo" type="number" step="any" value={f.o2_fluxo_l_min} onChange={e => set("o2_fluxo_l_min", e.target.value)} style={inp} />
+                </div>
+              )}
+              <div>
+                <label style={lbl} htmlFor="np-alvo">SpO₂ alvo (%)</label>
+                <input id="np-alvo" type="number" value={f.spo2_alvo} onChange={e => set("spo2_alvo", e.target.value)} placeholder="Ex.: 92" style={inp} />
+              </div>
+            </>
+          )}
+          {!["medicamento", "solucao", "gasoterapia"].includes(f.tipo) && (
             <div style={{ gridColumn: "span 2" }}>
               <label style={lbl}>Descrição</label>
               <input value={f.descricao} onChange={e => set("descricao", e.target.value)}
                 placeholder={f.tipo === "dieta" ? "Ex.: dieta branda, hipossódica" : "Ex.: mudança de decúbito 2/2h"} style={inp} />
             </div>
           )}
+          {!["solucao", "gasoterapia"].includes(f.tipo) && (
+            <>
+              <div>
+                <label style={lbl}>Dose</label>
+                <input type="number" step="any" value={f.dose_valor} onChange={e => set("dose_valor", e.target.value)} style={inp} />
+              </div>
+              <div>
+                <label style={lbl}>Unidade</label>
+                <input value={f.dose_unidade} onChange={e => set("dose_unidade", e.target.value)} style={inp} />
+              </div>
+            </>
+          )}
+          {f.tipo !== "gasoterapia" && (
+            <div>
+              <label htmlFor="np-via" style={lbl}>Via</label>
+              <select id="np-via" value={f.via} onChange={e => set("via", e.target.value)} style={inp}>
+                {VIAS.map(v => <option key={v} value={v}>{v}</option>)}
+              </select>
+            </div>
+          )}
           <div>
-            <label style={lbl}>Dose</label>
-            <input type="number" step="any" value={f.dose_valor} onChange={e => set("dose_valor", e.target.value)} style={inp} />
-          </div>
-          <div>
-            <label style={lbl}>Unidade</label>
-            <input value={f.dose_unidade} onChange={e => set("dose_unidade", e.target.value)} style={inp} />
-          </div>
-          <div>
-            <label style={lbl}>Via</label>
-            <select value={f.via} onChange={e => set("via", e.target.value)} style={inp}>
-              {VIAS.map(v => <option key={v} value={v}>{v}</option>)}
+            <label style={lbl} htmlFor="np-freq">Frequência</label>
+            <select id="np-freq" value={f.frequencia} onChange={e => set("frequencia", e.target.value)} style={inp}>
+              {FREQUENCIAS.map(x => <option key={x.label} value={x.label}>{x.label}</option>)}
             </select>
           </div>
-          <div>
-            <label style={lbl}>Frequência</label>
-            <select value={f.frequencia} onChange={e => set("frequencia", e.target.value)} style={inp}>
-              {FREQS.map(x => <option key={x.label} value={x.label}>{x.label}</option>)}
-            </select>
-          </div>
+          {f.frequencia === "Se necessário (SN)" && (
+            <div style={{ gridColumn: "span 2" }}>
+              <label style={lbl} htmlFor="np-sn">Se necessário — quando?</label>
+              <input id="np-sn" value={f.condicao_sos} onChange={e => set("condicao_sos", e.target.value)} placeholder="Ex.: se dor ≥ 4, se T ≥ 37,8 °C" style={inp} />
+            </div>
+          )}
           <div>
             <label style={lbl}>Dias</label>
             <input type="number" value={f.duracao_dias} onChange={e => set("duracao_dias", e.target.value)} style={inp} />
           </div>
+          {f.tipo === "medicamento" && f.via === "EV" && (
+            <label style={{ display: "flex", alignItems: "center", gap: 6, fontSize: 12, color: "var(--text-3)", paddingBottom: 9 }}>
+              <input type="checkbox" checked={f.diluir} onChange={e => set("diluir", e.target.checked)} /> Diluir
+            </label>
+          )}
           <button onClick={adicionar} style={{ background: "#2dd4bf22", color: "#2dd4bf", border: "1px solid #2dd4bf66", borderRadius: 6, padding: "9px 14px", fontWeight: 700, fontSize: 12.5, cursor: "pointer" }}>+ Adicionar</button>
         </div>
+
+        {/* A INFUSÃO: volume e tempo dão a vazão — ou a vazão direta, no soro contínuo. */}
+        {(f.tipo === "solucao" || (f.tipo === "medicamento" && f.via === "EV" && f.diluir)) && (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: 8, alignItems: "end", marginTop: 8,
+                        padding: "10px 12px", background: "var(--bg-2)", borderRadius: 8 }}>
+            {f.tipo === "medicamento" && (
+              <div>
+                <label style={lbl} htmlFor="np-diluente">Diluente</label>
+                <select id="np-diluente" value={f.diluicao} onChange={e => set("diluicao", e.target.value)} style={inp}>
+                  {DILUENTES.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+            )}
+            <div>
+              <label style={lbl} htmlFor="np-volume">Volume (mL)</label>
+              <input id="np-volume" type="number" step="any" value={f.volume_ml} onChange={e => set("volume_ml", e.target.value)} style={inp} />
+            </div>
+            <div>
+              <label style={lbl} htmlFor="np-tempo">Correr em</label>
+              <div style={{ display: "flex", gap: 4 }}>
+                <input id="np-tempo" type="number" step="any" value={f.tempo_valor} onChange={e => set("tempo_valor", e.target.value)} style={inp} />
+                <select aria-label="unidade do tempo" value={f.tempo_unidade} onChange={e => set("tempo_unidade", e.target.value)} style={{ ...inp, width: 70 }}>
+                  <option value="h">h</option><option value="min">min</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label style={lbl} htmlFor="np-vazao">ou vazão (mL/h)</label>
+              <input id="np-vazao" type="number" step="any" value={f.vazao_ml_h} onChange={e => set("vazao_ml_h", e.target.value)} style={inp} />
+            </div>
+            <div role="status" aria-label="vazão calculada" style={{ gridColumn: "span 2", fontSize: 12.5, fontWeight: 700, paddingBottom: 9,
+                          color: previa.item?.velocidade_infusao ? "#34d399" : "var(--text-muted)" }}>
+              {previa.item?.velocidade_infusao
+                ? <>= {previa.item.velocidade_infusao}{previa.avisos.some(a => /alta/.test(a)) ? <span style={{ color: "#d97706" }}> · vazão alta</span> : null}</>
+                : "Preencha volume e tempo, ou a vazão."}
+            </div>
+          </div>
+        )}
       </div>
 
       {desatualizado && (
@@ -349,14 +448,21 @@ export default function NovaPrescricao({ sb, episodio, currentUser, medById, med
         </div>
         {itens.length === 0
           ? <div style={{ fontSize: 12.5, color: "var(--text-muted)" }}>Nenhum item adicionado.</div>
-          : itens.map((i, k) => (
-              <div key={k} style={{ display: "flex", gap: 8, alignItems: "baseline", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
-                <strong style={{ fontSize: 13 }}>{i.descricao}</strong>
-                <span style={{ fontSize: 12, color: "var(--text-3)" }}>{i.dose} · {i.via} · {i.frequencia}</span>
-                {i.se_necessario && <span style={{ fontSize: 10, fontWeight: 800, color: "#d97706" }}>SOS</span>}
-                {i.copiado && <span title="Veio da prescrição anterior — revise antes de liberar" style={{ fontSize: 10, fontWeight: 800, color: "#38bdf8" }}>COPIADO · revise</span>}
-                <button onClick={() => setItensM(p => p.filter((_, x) => x !== k))}
-                  style={{ marginLeft: "auto", background: "none", border: "none", color: "#f43f5e", cursor: "pointer", fontSize: 16 }}>×</button>
+          : agruparItens(itens).map(g => (
+              <div key={g.chave} style={{ marginBottom: 8 }}>
+                <div style={{ fontSize: 10.5, fontWeight: 800, color: "#38bdf8", textTransform: "uppercase", letterSpacing: ".06em", padding: "6px 0 2px" }}>
+                  {g.titulo}
+                </div>
+                {g.itens.map(({ item: i, indice: k }) => (
+                  <div key={k} style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap", padding: "6px 0", borderBottom: "1px solid var(--border)" }}>
+                    <strong style={{ fontSize: 13 }}>{i.descricao}</strong>
+                    <span style={{ fontSize: 12, color: "var(--text-3)" }}>{resumoDoItem(i)}</span>
+                    {i.se_necessario && <span style={{ fontSize: 10, fontWeight: 800, color: "#d97706" }}>SOS</span>}
+                    {i.copiado && <span title="Veio da prescrição anterior — revise antes de liberar" style={{ fontSize: 10, fontWeight: 800, color: "#38bdf8" }}>COPIADO · revise</span>}
+                    <button aria-label={`Remover ${i.descricao}`} onClick={() => setItensM(p => p.filter((_, x) => x !== k))}
+                      style={{ marginLeft: "auto", background: "none", border: "none", color: "#f43f5e", cursor: "pointer", fontSize: 16 }}>×</button>
+                  </div>
+                ))}
               </div>
             ))}
 

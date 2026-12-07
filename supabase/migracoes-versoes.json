@@ -75,6 +75,7 @@
   "migracao-pep-fase1.sql": "ef26f6f38e01bb7b",
   "migracao-pep-fase3.sql": "54fa8e2bd11a273a",
   "migracao-pep-perfis-update.sql": "bd88b18ffe3c0a2f",
+  "migracao-pep-prescricao-grupos.sql": "35b344c619ca9750",
   "migracao-pep-prescricao-rascunho.sql": "df8d932bab987a23",
   "migracao-pep-sinais-spo2.sql": "5b2036f710d49b84",
   "migracao-perfis-acesso.sql": "1d57813fb792be18",

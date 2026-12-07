@@ -13,7 +13,7 @@
 --    Editar na mão faz a auditoria ficar cega ao módulo novo (já aconteceu
 --    duas vezes) e passar a reportar "tudo ok" sem olhar tabelas inteiras.
 --
--- Cobertura atual: 120 tabelas, 1976 colunas.
+-- Cobertura atual: 120 tabelas, 1984 colunas.
 -- ============================================================
 
 with
@@ -1407,6 +1407,7 @@ colunas(tabela, coluna, origem) as (values
   ('pep_prescricao_eventos','usuario','pep-fase1'),
   ('pep_prescricao_itens','apresentacao','pep-fase1'),
   ('pep_prescricao_itens','condicao_sos','pep-fase1'),
+  ('pep_prescricao_itens','continuo','pep-prescricao-grupos'),
   ('pep_prescricao_itens','criado_em','pep-fase1'),
   ('pep_prescricao_itens','descricao','pep-fase1'),
   ('pep_prescricao_itens','diluicao','pep-fase1'),
@@ -1420,17 +1421,24 @@ colunas(tabela, coluna, origem) as (values
   ('pep_prescricao_itens','id','pep-fase1'),
   ('pep_prescricao_itens','intervalo_horas','pep-fase1'),
   ('pep_prescricao_itens','medicamento_id','pep-fase1'),
+  ('pep_prescricao_itens','o2_dispositivo','pep-prescricao-grupos'),
+  ('pep_prescricao_itens','o2_fio2','pep-prescricao-grupos'),
+  ('pep_prescricao_itens','o2_fluxo_l_min','pep-prescricao-grupos'),
   ('pep_prescricao_itens','observacao','pep-fase1'),
   ('pep_prescricao_itens','ordem','pep-fase1'),
   ('pep_prescricao_itens','prescricao_id','pep-fase1'),
   ('pep_prescricao_itens','prontuario','pep-fase1'),
   ('pep_prescricao_itens','quantidade','pep-fase1'),
   ('pep_prescricao_itens','se_necessario','pep-fase1'),
+  ('pep_prescricao_itens','spo2_alvo','pep-prescricao-grupos'),
+  ('pep_prescricao_itens','tempo_infusao_min','pep-prescricao-grupos'),
   ('pep_prescricao_itens','tipo','pep-fase1'),
   ('pep_prescricao_itens','unidade','pep-fase1'),
   ('pep_prescricao_itens','usuario','pep-fase1'),
+  ('pep_prescricao_itens','vazao_ml_h','pep-prescricao-grupos'),
   ('pep_prescricao_itens','velocidade_infusao','pep-fase1'),
   ('pep_prescricao_itens','via','pep-fase1'),
+  ('pep_prescricao_itens','volume_ml','pep-prescricao-grupos'),
   ('pep_prescricao_rascunhos','atualizado_em','pep-prescricao-rascunho'),
   ('pep_prescricao_rascunhos','base_prescricao_id','pep-prescricao-rascunho'),
   ('pep_prescricao_rascunhos','criado_em','pep-prescricao-rascunho'),

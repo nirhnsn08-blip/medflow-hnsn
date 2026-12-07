@@ -179,3 +179,12 @@ describe("🔴 dose fora do horário para MAIS CEDO (achado caminhando no demo)"
     expect(podeAdministrarDaGrade(g, as00)).toBe(false);
   });
 });
+
+describe("item contínuo (soro, O₂)", () => {
+  it("não ganha horário derivado — a linha diz CONTÍNUO", () => {
+    const SORO = { id: 5, prescricao_id: 9, tipo: "solucao", descricao: "SF 0,9%", continuo: true, frequencia: "Contínuo" };
+    const g = gradeAdep({ itens: [SORO], aprazamentos: [], administracoes: [], inicio: INICIO, agora: h(6, 9) });
+    expect(g.linhas[0].origem).toBe("continuo");
+    expect(g.linhas[0].doses).toEqual([]);
+  });
+});

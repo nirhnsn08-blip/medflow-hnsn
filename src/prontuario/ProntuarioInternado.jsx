@@ -47,6 +47,7 @@ import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
 import { linhaDoLocal } from "./layout-lateral.js";
 import { AbaExames } from "../sadt/AbaExames.jsx";
 import { naoDeuParaLer } from "../util/leitura.js";
+import { agruparItens, resumoDoItem, DISPOSITIVOS_O2 } from "./prescricao-grupos.js";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", sup2: "var(--surface-2)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const cartao = { background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
@@ -630,7 +631,15 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
         <span style={{ fontSize: 12, color: cor.txt3 }}>assinada por {presc.prescritor_nome || presc.usuario} em {dataHora(presc.assinada_em)}</span>
       </div>
 
-      {itens.map(item => {
+      {/* Em grupos, como no Tasy: Nutrição; Soluções e medicamentos;
+          Gasoterapia; Cuidados e procedimentos (`agruparItens`). */}
+      {agruparItens(itens).map(gr => (
+        <div key={gr.chave}>
+          <div style={{ ...rotulo, color: "#38bdf8", margin: "4px 0 8px" }}>{gr.titulo}</div>
+      {gr.itens.map(({ item }) => {
+        // Soro e O₂ contínuos não têm horário de dose: não se aprazam, e a
+        // grade abaixo fica vazia de propósito (`horariosDoDia` sem frequência).
+        const semHorario = item.se_necessario || item.continuo;
         // 🔴 O APRAZADO MANDA SOBRE O DERIVADO. Quem decide a hora da dose
         // é a enfermagem; a âncora de 06h é palpite do sistema, e só vale
         // enquanto ninguém aprazou.
@@ -652,27 +661,28 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
           <div key={item.id} style={cartao}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
               <strong style={{ fontSize: 13.5 }}>{item.descricao}</strong>
-              <span style={{ fontSize: 12, color: cor.txt3 }}>{item.dose} · {item.via} · {item.frequencia}</span>
+              <span style={{ fontSize: 12, color: cor.txt3 }}>{resumoDoItem(item)}</span>
               {item.se_necessario && <span style={{ fontSize: 10, fontWeight: 800, color: "#d97706" }}>SE NECESSÁRIO</span>}
+              {item.continuo && <span style={{ fontSize: 10, fontWeight: 800, color: "#38bdf8" }}>CONTÍNUO</span>}
               {/* 🔴 A ORIGEM DO HORÁRIO APARECE. Um horário APRAZADO foi
                   combinado por alguém e tem nome; um DERIVADO é palpite do
                   sistema. Mostrar os dois iguais faria a enfermagem confiar
                   no palpite como confia no combinado. */}
-              {!item.se_necessario && apraz.origem === "aprazado" && (
+              {!semHorario && apraz.origem === "aprazado" && (
                 <span title={apraz.doses?.[0]?.aprazado_por ? `aprazado por ${apraz.doses[0].aprazado_por}${apraz.doses[0].conselho ? ` · ${apraz.doses[0].conselho} ${apraz.doses[0].registro_conselho || ""}` : ""}` : "aprazado"}
                   style={{ fontSize: 10, fontWeight: 800, color: "#34d399" }}>APRAZADO</span>
               )}
-              {!item.se_necessario && apraz.origem === "sem_aprazamento" && (
+              {!semHorario && apraz.origem === "sem_aprazamento" && (
                 <span title="Horários derivados da frequência, a partir das 06h. Não foram combinados por ninguém."
                   style={{ fontSize: 10, fontWeight: 700, color: "var(--text-muted)" }}>horário sugerido</span>
               )}
-              {!item.se_necessario && apraz.origem === "indisponivel" && (
+              {!semHorario && apraz.origem === "indisponivel" && (
                 <span title="Não foi possível ler o aprazamento deste episódio. Os horários abaixo são derivados, e pode haver aprazamento que a tela não mostrou."
                   style={{ fontSize: 10, fontWeight: 700, color: "#f43f5e" }}>aprazamento não lido</span>
               )}
               {canEdit && (
                 <span style={{ marginLeft: "auto", display: "flex", gap: 6 }}>
-                  {!item.se_necessario && (
+                  {!semHorario && (
                     <button onClick={() => abrirAprazamento(item)} style={btn("#6366f1")}>
                       {apraz.origem === "aprazado" ? "Reaprazar" : "Aprazar"}
                     </button>
@@ -716,6 +726,8 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
           </div>
         );
       })}
+        </div>
+      ))}
     </div>
   );
 }
@@ -730,12 +742,11 @@ function Prescricao({ presc, itens, adms, ep, canEdit, sb, user, validacoesFarma
  * entram no registro: "em O₂" sem dizer sob o quê não permite comparar
  * a aferição de agora com a de duas horas atrás, que é como se decide
  * desmame.
+ *
+ * A lista mora em `prescricao-grupos.js` desde 12/2026: a gasoterapia
+ * PRESCRITA usa o mesmo vocabulário, e duas cópias divergiriam.
  */
-export const DISPOSITIVOS_O2 = [
-  ["cateter", "Cateter nasal"], ["mascara", "Máscara"],
-  ["venturi", "Máscara de Venturi"], ["reservatorio", "Máscara com reservatório"],
-  ["vni", "VNI"], ["tot", "Tubo orotraqueal"], ["traqueo", "Traqueostomia"],
-];
+export { DISPOSITIVOS_O2 };
 
 const CAMPOS_SV = [
   ["pa_sist", "PA sist"], ["pa_diast", "PA diast"], ["fc", "FC"], ["fr", "FR"],
