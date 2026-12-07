@@ -426,7 +426,8 @@ export const LEITURA_EXTRA = {
   // a conta SUS cobra o procedimento REALIZADO, que mora na descrição e
   // sobrepõe o do agendamento. Sem isto, o faturista fechava a conta sem
   // o item mais caro dela, e sem nenhum aviso.
-  cc_cirurgias:           ["paciente", "faturamento"],
+  // 🔴 E `executivo` desde 12/2026 — ver o bloco da Torre no fim desta lista.
+  cc_cirurgias:           ["paciente", "faturamento", "executivo"],
   cc_equipe:              ["paciente", "faturamento"],   // a AIH exige quem executou
   cc_descricao:           ["paciente", "faturamento"],   // a descrição cirúrgica É prontuário
   // 🔴 Via aérea difícil é dado da PESSOA, não do episódio: precede toda
@@ -505,13 +506,13 @@ export const LEITURA_EXTRA = {
   // feita para a rede é derrotada pela permissão — foi o que mais me
   // ensinou aqui.
   // A tela do PS mostra saldo para dispensar na própria unidade.
-  farm_lotes:             ["suprimentos", "ps"],
+  farm_lotes:             ["suprimentos", "ps", "executivo"],
   // O PS decide internação olhando leito livre; sem isso a tela mostra
   // "nenhum leito" e a decisão sai pelo telefone, fora do registro.
-  leitos:                 ["ps", "faturamento", "overview", "atendimento", "maternidade"],
-  leitos_saidas:          ["ps", "faturamento", "overview", "atendimento"],
+  leitos:                 ["ps", "faturamento", "overview", "atendimento", "maternidade", "executivo"],
+  leitos_saidas:          ["ps", "faturamento", "overview", "atendimento", "executivo"],
   // A Maternidade acompanha a gestante que chegou pelo PS.
-  ps_atendimentos:        ["farmacia", "faturamento", "maternidade"],
+  ps_atendimentos:        ["farmacia", "faturamento", "maternidade", "executivo"],
 
   // ── GIRO DE LEITOS ─────────────────────────────────────────
   // 🔴 Atinge `nir`, `recepcao`, `faturamento`. Quem gere leito trabalha
@@ -519,7 +520,7 @@ export const LEITURA_EXTRA = {
 
   // ── BLOCO CIRÚRGICO ────────────────────────────────────────
   // 🔴 Atinge `nir`. OPME e material da sala saem do catálogo de itens.
-  sup_itens:              ["bloco"],
+  sup_itens:              ["bloco", "executivo"],
 
   // ── CENTRO DE MONITORAMENTO ────────────────────────────────
   // 🔴 Atinge `matriz`. É o painel de visão geral — `leitos` e
@@ -546,6 +547,36 @@ export const LEITURA_EXTRA = {
   // módulo também ESCREVE, e é ele que produz o dado.
   tiss_guias:             ["atendimento"],   // a guia é emitida na aba do Atendimento
 
+  // ── TORRE DE COMANDO: o painel passa a ler em nome próprio ─
+  //
+  // 🔴 ATÉ 12/2026 A TORRE LIA DE CARONA. Ela não era leitora de tabela
+  // nenhuma. Abria mesmo assim porque todo perfil que recebe `executivo`
+  // (`diretor_tecnico`, `ti`, `provisorio`) também carrega leitos, bloco,
+  // PS, atendimento, farmácia e suprimentos — e lia por esses. Funcionava,
+  // e por isso ninguém viu.
+  //
+  // O dia em que quebraria é previsível: um perfil de DIRETORIA com a Torre
+  // e nada mais, que é a coisa natural de criar para quem não deve ver
+  // prontuário. Esse perfil abriria o painel cego nas nove tabelas — e a
+  // tela diria "não consegui ler" em vez de mostrar zero, porque foi feita
+  // para isso. Honesto, e inútil.
+  //
+  // ⚠️ ISTO NÃO AMPLIA O ALCANCE DE NINGUÉM que já abre a Torre hoje: os
+  // três perfis que a têm já liam as onze por outros módulos. O que muda é
+  // que o painel deixa de depender de coincidência.
+  //
+  // 🔴 `cc_cirurgias` e `ag_agendamentos` carregam prontuário e iniciais, e
+  // isso é deliberado, não descuido: o cartão de cancelamento reincidente
+  // NOMEIA quem foi desmarcado duas vezes. Número agregado de cancelamento
+  // não deixa ninguém agir — é sobre nomes que a direção cobra o bloco. Por
+  // isso o módulo é `clinico: true` no catálogo, e por isso o `gestao`
+  // continua de fora dele (ver `migracao-perfis-executivo.sql`).
+  //
+  // `setores` e `farm_medicamentos` não aparecem aqui: são catálogo aberto.
+  ag_grades:              ["executivo"],   // a vaga ofertada — denominador da agenda
+  ag_agendamentos:        ["executivo"],   // cancelamento e remarcação do dia
+  sup_lotes:              ["executivo"],   // saldo e validade — o card de abastecimento
+
   // ═══════════════════════════════════════════════════════════
   // 🔒 O QUE EU NÃO AMPLIEI, E POR QUÊ
   //
@@ -568,12 +599,15 @@ export const LEITURA_EXTRA = {
   // permissão, é decisão de custódia — Portaria 344/98. Fica para quem
   // decide o fluxo de controlados no hospital.
   //
-  // `executivo → 8 tabelas`: a Torre de Comando lê `prontuario` e
-  // `iniciais` em `cc_cirurgias` e `ag_agendamentos` — identificador de
-  // paciente — e os cartões dela são CONTAGEM. Antes de ampliar, a
-  // pergunta é se a Torre precisa da linha ou de um agregado. É tela
-  // nova, da Laura, com PR aberta; mexer agora atropelaria o trabalho
-  // dela.
+  // ✅ `executivo`: RESPONDIDO EM 12/2026 — ver o bloco da Torre acima.
+  // A pergunta era se a Torre precisa da LINHA ou de um AGREGADO. Precisa
+  // da linha, e o catálogo já dizia isso antes de a pergunta ser feita: o
+  // módulo é `clinico: true` e a nota dele avisa que mostra iniciais e
+  // prontuário. Cancelamento reincidente sem nome não é acionável.
+  // O recorte ficou no PERFIL, não na tabela: quem não deve ver paciente
+  // não recebe o módulo — é o que a `migracao-perfis-executivo.sql` faz
+  // ao deixar o `gestao` de fora, com a linha comentada para o dia em que
+  // a direção decidir o contrário.
   // ═══════════════════════════════════════════════════════════
 };
 

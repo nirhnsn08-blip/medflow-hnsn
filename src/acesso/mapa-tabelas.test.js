@@ -268,7 +268,9 @@ describe("LEITURA_EXTRA", () => {
   it("a leitura usa o mapa MAIS o extra, sem repetir módulo", () => {
     expect(leitoresDe("pep_prescricoes")).toEqual(["paciente", "farmacia"]);
     expect(leitoresDe("farm_validacoes")).toEqual(["farmacia", "paciente"]);
-    expect(leitoresDe("farm_lotes")).toEqual(["farmacia", "suprimentos", "ps"]);
+    // `executivo` entrou em 12/2026: o card de abastecimento da Torre lê
+    // saldo e validade de lote. Ver o bloco da Torre em LEITURA_EXTRA.
+    expect(leitoresDe("farm_lotes")).toEqual(["farmacia", "suprimentos", "ps", "executivo"]);
     expect(leitoresDe("x", { x: ["a"] }, { x: ["a", "b"] })).toEqual(["a", "b"]);
   });
 

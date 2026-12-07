@@ -39,24 +39,20 @@ const MODULOS_COM_TELA = [
  * quando o módulo for vendido sozinho — que é o plano do produto.
  */
 const CONHECIDOS = [
-  // ── TORRE DE COMANDO: lê de nove módulos, por desenho ───────
+  // ── TORRE DE COMANDO: PAGA EM 12/2026 ──────────────────────
   //
-  // Nenhum perfil atual é atingido: quem tem `executivo` hoje tem todos os
-  // outros. Vira defeito no dia em que a Torre for vendida sozinha — e ela
-  // é o painel da direção, onde zero se lê como "está tudo certo".
+  // Os oito pares da Torre estavam aqui com esta previsão escrita: "vira
+  // defeito no dia em que a Torre for vendida sozinha — e ela é o painel da
+  // direção, onde zero se lê como 'está tudo certo'". A previsão continua
+  // certa; o que mudou foi a resposta à pergunta que segurava o conserto.
   //
-  // 🔒 NÃO AMPLIADO DE PROPÓSITO. A Torre lê `prontuario` e `iniciais` em
-  // `cc_cirurgias` e `ag_agendamentos` — identificador de paciente — e os
-  // cartões dela são CONTAGEM. A pergunta antes de ampliar é se ela precisa
-  // da LINHA ou de um agregado. É tela nova, da Laura, com PR aberta.
-  "executivo → ag_agendamentos (leem: atendimento)",
-  "executivo → ag_grades (leem: atendimento)",
-  "executivo → cc_cirurgias (leem: bloco, paciente, faturamento)",
-  "executivo → farm_lotes (leem: farmacia, suprimentos, ps)",
-  "executivo → leitos (leem: leitos, paciente, scih, ps, faturamento, overview, atendimento, maternidade)",
-  "executivo → leitos_saidas (leem: leitos, paciente, ps, faturamento, overview, atendimento)",
-  "executivo → sup_itens (leem: suprimentos, farmacia, bloco)",
-  "executivo → sup_lotes (leem: suprimentos)",
+  // A Torre precisa da LINHA, não de um agregado: o cartão de cancelamento
+  // reincidente nomeia quem foi desmarcado duas vezes, e contagem não é
+  // acionável. O recorte ficou no PERFIL — `gestao` segue fora do módulo —
+  // e não na tabela. Ver o bloco da Torre em `src/acesso/mapa-tabelas.js`.
+  //
+  // ⚠️ Não apague estas linhas de comentário junto com a dívida: elas são a
+  // única memória de que o par existiu e de por que deixou de existir.
 
   // ── ESTOQUE & COMPRAS × CONTROLADOS ────────────────────────
   //
