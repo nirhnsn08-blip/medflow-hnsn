@@ -11,7 +11,7 @@
 // disputar espaço com as telas.
 // ═══════════════════════════════════════════════════════════
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 import {
    diasInternacao, prescricaoVigente, itensAtivos,
   horariosDoDia, checarAprazamento, serieSinaisVitais, scoreAlertaPrecoce, ESCALA_ALERTA,
@@ -46,8 +46,12 @@ import { comoExibir } from "../pacientes/identidade.js";
 import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
 import { linhaDoLocal } from "./layout-lateral.js";
 import { AbaExames } from "../sadt/AbaExames.jsx";
-import { naoDeuParaLer } from "../util/leitura.js";
+import { naoDeuParaLer, avisoDeFalha } from "../util/leitura.js";
 import { agruparItens, resumoDoItem, DISPOSITIVOS_O2 } from "./prescricao-grupos.js";
+
+// Sob demanda: é o único pedaço do prontuário que usa o recharts, e só
+// quem abre "Sinais vitais" precisa dele.
+const GraficoSinais = lazy(() => import("./GraficoSinais.jsx"));
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", sup2: "var(--surface-2)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const cartao = { background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
@@ -114,6 +118,9 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
   // Leitura que falhou não vira "você não tem rascunho": a aba avisa.
   const meuRascunho = naoDeuParaLer(d.rascunhos) ? null : (d.rascunhos[0] || null);
   const rascunhoIlegivel = naoDeuParaLer(d.rascunhos);
+  // ⚠️ Perguntar ANTES de `serieSinaisVitais`: o filtro devolve array novo,
+  // e a marca de "não deu para ler" não sobrevive a ele.
+  const sinaisIlegiveis = naoDeuParaLer(d.sinais);
   const serie = serieSinaisVitais(d.sinais);
   const ultimo = serie[serie.length - 1] || null;
   const news = scoreAlertaPrecoce(ultimo);
@@ -167,7 +174,7 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
             reconciliacoes={d.reconciliacoes} reconciliacaoItens={d.reconciliacaoItens}
             onPronto={recarregar} />
         )}
-        {aba === "sinais"     && <Sinais serie={serie} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
+        {aba === "sinais"     && <Sinais serie={serie} ilegivel={sinaisIlegiveis} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
         {aba === "exames"     && (
           <AbaExames sb={sb} currentUser={currentUser} busy={examesOcupado} setBusy={setExamesOcupado}
             paciente={{ prontuario: ep.prontuario, iniciais: comoExibir(d.paciente) || ep.iniciais }}
@@ -193,7 +200,7 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
   );
 
   const contagens = {
-    admissao: d.anamneses?.length || 0, prescricao: itens.length, sinais: serie.length,
+    admissao: d.anamneses?.length || 0, prescricao: itens.length, sinais: sinaisIlegiveis ? null : serie.length,
     escalas: d.escalas?.length || 0, sae: d.saeDiagnosticos?.length || 0, exames: nExames,
   };
   const pendencias = { reconciliacao: recAdmissao.pendentes || 0 };
@@ -753,7 +760,7 @@ const CAMPOS_SV = [
   ["temp", "Temp °C"], ["spo2", "SpO₂ %"], ["glicemia", "Glicemia"], ["dor", "Dor 0-10"],
 ];
 
-function Sinais({ serie, ep, canEdit, sb, user, onOk }) {
+function Sinais({ serie, ilegivel = false, ep, canEdit, sb, user, onOk }) {
   const [f, setF] = useState({});
   const [salvando, setSalvando] = useState(false);
   const set = (k, v) => setF(p => ({ ...p, [k]: v }));
@@ -832,9 +839,15 @@ function Sinais({ serie, ep, canEdit, sb, user, onOk }) {
         </div>
       )}
 
+      <Suspense fallback={<div style={{ ...cartao, fontSize: 12.5, color: cor.mut }}>Carregando gráfico…</div>}>
+        <GraficoSinais serie={serie} ilegivel={ilegivel} episodio={ep} />
+      </Suspense>
+
       <div style={cartao}>
-        <div style={rotulo}>Série ({serie.length} aferições)</div>
-        {serie.length === 0
+        <div style={rotulo}>Série ({ilegivel ? "não lida" : `${serie.length} aferições`})</div>
+        {ilegivel
+          ? <div role="alert" style={{ fontSize: 12.5, color: "#f43f5e", fontWeight: 600 }}>{avisoDeFalha("as aferições de sinais vitais")}</div>
+          : serie.length === 0
           ? <div style={{ fontSize: 12.5, color: cor.mut }}>Nenhuma aferição registrada nesta internação.</div>
           : [...serie].reverse().map(s => {
               const n = scoreAlertaPrecoce(s);

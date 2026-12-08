@@ -73,9 +73,13 @@ const CONHECIDAS = new Set([
   // ✅ PRESCRIÇÃO — RESOLVIDO em 06/12/2026 (onda 2, grupos). A condição do
   // "se necessário", a diluição e a velocidade de infusão estavam aqui desde
   // a pep-fase1; agora têm campo em NovaPrescricao (via prescricao-grupos.js).
-  // Balanço hídrico e PAM.
+  // Balanço hídrico.
+  // ⚠️ A PAM SAIU DAQUI (07/12/2026) porque o gráfico de tendência dos
+  // sinais vitais a LÊ — e não porque ganhou campo. O formulário de
+  // aferição continua sem ela; o gráfico só desenha a série quando alguém
+  // a gravou. Este detector enxerga coluna que ninguém toca, não coluna
+  // sem input: a dívida do campo continua, só deixou de ser invisível.
   "pep_sinais_vitais.balanco_hidrico_ml", "pep_sinais_vitais.diurese_ml",
-  "pep_sinais_vitais.pam",
   // Anamnese: CID suspeito e plano terapêutico.
   "pep_anamneses.cid_suspeito", "pep_anamneses.plano_terapeutico",
   // Substituição de prescrição / reconciliação / sumário.

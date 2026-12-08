@@ -209,6 +209,71 @@ export function serieSinaisVitais(registros) {
 }
 
 /**
+ * As faixas do NEWS por parâmetro: `[mínimo, máximo, pontos]`, inclusivas.
+ * Valor fora de todas = 3 pontos (extremo de verdade).
+ *
+ * Exportadas para o gráfico de tendência pintar o FUNDO com as mesmas
+ * faixas que pontuam — duas cópias divergiriam, e o gráfico mostraria
+ * verde onde o escore já soma ponto.
+ *
+ * ⚠️ A faixa de febre ALTA faltava e caía no fallback: 39,5 °C valia 3
+ * pontos, e o NEWS diz 2. Sobrepontuar não mata ninguém, mas alarme que
+ * exagera é alarme que se aprende a descontar — e aí o que importa some
+ * junto. O ≤ 35,0 continua caindo no fallback 3, que é o certo.
+ */
+export const FAIXAS_NEWS = Object.freeze({
+  fr:      [[12, 20, 0], [21, 24, 2], [9, 11, 1]],
+  spo2:    [[96, 100, 0], [94, 95, 1], [92, 93, 2]],
+  temp:    [[36.1, 38.0, 0], [38.1, 39.0, 1], [39.1, 99, 2], [35.1, 36.0, 1]],
+  pa_sist: [[111, 219, 0], [101, 110, 1], [91, 100, 2]],
+  fc:      [[51, 90, 0], [91, 110, 1], [111, 130, 2], [41, 50, 1]],
+});
+
+/**
+ * Pontos do NEWS de UM parâmetro. `null` quando o parâmetro não foi aferido.
+ *
+ * 🔴 A AUSÊNCIA ERA LIDA COMO ZERO, E ZERO PONTUA 3 (07/12/2026).
+ *
+ * A guarda antiga testava o valor DEPOIS do `Number()`: barrava o NaN de
+ * `Number(undefined)`, mas `Number(null)` e `Number("")` são 0 — e 0 de FR,
+ * de SpO₂ ou de temperatura cai fora de todas as faixas: 3 pontos. A linha
+ * que volta do banco (`select=*`) traz TODAS as colunas, com `null` nas que
+ * ninguém aferiu; uma aferição de PA + FC + SpO₂ normais virava NEWS 6
+ * ("avaliação médica urgente") e passava da trava dos três parâmetros com
+ * cinco. Os testes não viam porque montavam o objeto sem as chaves — e
+ * chave ausente é `undefined`, que a guarda pegava.
+ *
+ * Achado ao desenhar o gráfico de tendência, que plota o NEWS de cada
+ * aferição: buraco não pode virar zero, e zero aqui virava alarme.
+ */
+export function pontosNews(chave, valor) {
+  const faixas = FAIXAS_NEWS[chave];
+  if (!faixas) return null;
+  if (valor == null || String(valor).trim() === "") return null;
+  const v = Number(valor);
+  if (!Number.isFinite(v)) return null;
+  for (const [min, max, pts] of faixas) if (v >= min && v <= max) return pts;
+  return 3;
+}
+
+/** Os cortes de nível do escore total, do mais grave para o menos. */
+export const NIVEIS_NEWS = Object.freeze([[7, "alto"], [5, "medio"], [1, "baixo"], [0, "normal"]]);
+
+export function nivelDoNews(total) {
+  for (const [min, nivel] of NIVEIS_NEWS) if (total >= min) return nivel;
+  return "normal";
+}
+
+/**
+ * O paciente estava em O₂ suplementar nesta aferição? A MESMA leitura que
+ * soma os +2 do NEWS — o gráfico marca o oxigênio por aqui, para a marca e
+ * o escore nunca discordarem.
+ */
+export function emOxigenio(sv) {
+  return !!(sv && (sv.o2_suplementar ?? sv.suporte_o2 ?? false));
+}
+
+/**
  * NEWS (National Early Warning Score) — detecção de deterioração clínica.
  * Padrão do NHS, adotado amplamente no Brasil.
  *
@@ -240,25 +305,10 @@ export function serieSinaisVitais(registros) {
 export function scoreAlertaPrecoce(sv) {
   if (!sv) return null;
   const pontos = [];
-  const p = (v, faixas) => {
-    // NaN precisa ser barrado explicitamente: `Number(undefined)` é NaN, e
-    // NaN não é null nem "". Sem esta guarda, parâmetro AUSENTE caía no
-    // fallback "extremo" e somava 3 pontos — inflando o escore justamente
-    // por falta de dado. Um paciente estável mal aferido viraria crítico.
-    if (v == null || v === "" || Number.isNaN(v)) return;
-    for (const [min, max, score] of faixas) if (v >= min && v <= max) return pontos.push(score);
-    pontos.push(3); // fora de todas as faixas = extremo de verdade
-  };
-
-  p(Number(sv.fr),      [[12, 20, 0], [21, 24, 2], [9, 11, 1]]);
-  p(Number(sv.spo2),    [[96, 100, 0], [94, 95, 1], [92, 93, 2]]);
-  // ⚠️ A faixa de febre ALTA faltava e caía no fallback: 39,5 °C valia 3
-  // pontos, e o NEWS diz 2. Sobrepontuar não mata ninguém, mas alarme que
-  // exagera é alarme que se aprende a descontar — e aí o que importa some
-  // junto. O ≤ 35,0 continua caindo no fallback 3, que é o certo.
-  p(Number(sv.temp),    [[36.1, 38.0, 0], [38.1, 39.0, 1], [39.1, 99, 2], [35.1, 36.0, 1]]);
-  p(Number(sv.pa_sist), [[111, 219, 0], [101, 110, 1], [91, 100, 2]]);
-  p(Number(sv.fc),      [[51, 90, 0], [91, 110, 1], [111, 130, 2], [41, 50, 1]]);
+  for (const chave of Object.keys(FAIXAS_NEWS)) {
+    const v = pontosNews(chave, sv[chave]);
+    if (v != null) pontos.push(v);
+  }
   if (sv.consciencia && sv.consciencia !== "A") pontos.push(3);
 
   // 🔴 A SUFICIÊNCIA É CONTADA ANTES DO OXIGÊNIO, e isso é deliberado.
@@ -272,15 +322,15 @@ export function scoreAlertaPrecoce(sv) {
   if (aferidos < 3) return null;
 
   // Qualquer O₂ suplementar: +2. As duas colunas, a nova na frente.
-  const emOxigenio = sv.o2_suplementar ?? sv.suporte_o2 ?? false;
-  if (emOxigenio) pontos.push(2);
+  const oxigenio = emOxigenio(sv);
+  if (oxigenio) pontos.push(2);
 
   const total = pontos.reduce((a, b) => a + b, 0);
   return {
     score: total,
-    nivel: total >= 7 ? "alto" : total >= 5 ? "medio" : total >= 1 ? "baixo" : "normal",
+    nivel: nivelDoNews(total),
     parametros: aferidos,
-    oxigenio: !!emOxigenio,
+    oxigenio,
     conduta: total >= 7 ? "Avaliação médica imediata e considerar cuidados intensivos."
            : total >= 5 ? "Avaliação médica urgente. Aumentar frequência das aferições."
            : total >= 1 ? "Manter monitorização; reavaliar conforme protocolo."

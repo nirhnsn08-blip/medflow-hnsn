@@ -410,3 +410,28 @@ describe("🔴 febre alta vale 2, não 3", () => {
     expect(scoreAlertaPrecoce({ ...base, temp: 34.0 }).score).toBe(3);
   });
 });
+
+// ── 🔴 A AUSÊNCIA ERA LIDA COMO ZERO (07/12/2026) ─────────────
+// `Number(null)` é 0, e 0 de FR/SpO₂/temperatura cai fora de toda faixa:
+// 3 pontos por parâmetro que ninguém mediu. Os testes acima montam o
+// objeto SEM as chaves (undefined → NaN, que a guarda pegava); a linha do
+// banco vem com TODAS as colunas, `null` nas vazias. Achado ao desenhar o
+// gráfico de tendência, que plota o NEWS de cada aferição.
+describe("🔴 o NEWS da linha como o banco devolve", () => {
+  const doBanco = over => ({ fr: null, spo2: null, temp: null, pa_sist: null, fc: null, consciencia: "A", o2_suplementar: false, ...over });
+
+  it("coluna null não soma ponto, e não conta para a trava dos três", () => {
+    const r = scoreAlertaPrecoce(doBanco({ pa_sist: 120, fc: 80, spo2: 98 }));
+    expect(r.score).toBe(0);
+    expect(r.parametros).toBe(3);
+    expect(scoreAlertaPrecoce(doBanco({ fc: 80, spo2: 98 }))).toBeNull();
+  });
+
+  it("campo do formulário apagado (\"\") também não é zero", () => {
+    expect(scoreAlertaPrecoce({ fr: "", spo2: "98", temp: "36.5", pa_sist: "120", fc: "80" }).score).toBe(0);
+  });
+
+  it("mas um valor extremo de verdade continua valendo 3", () => {
+    expect(scoreAlertaPrecoce(doBanco({ pa_sist: 120, fc: 80, spo2: 98, fr: 6 })).score).toBe(3);
+  });
+});
