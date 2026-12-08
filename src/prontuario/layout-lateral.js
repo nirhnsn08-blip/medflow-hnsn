@@ -34,6 +34,7 @@ export function gruposDoProntuario({ contagens = {}, pendencias = {} } = {}) {
     { titulo: null, itens: [item("visao", "Resumo do paciente")] },
     { titulo: "Avaliação e registros", itens: [
       item("admissao", "Admissão (anamnese)"),
+      item("diagnosticos", "Diagnósticos"),
       item("sinais", "Sinais vitais"),
       item("exames", "Exames"),
       item("escalas", "Escalas"),
