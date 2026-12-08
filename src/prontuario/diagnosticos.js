@@ -83,7 +83,9 @@ export function listaDeProblemas(registros, { episodioId = null } = {}) {
   const vigentes = condicoesVigentes(registros).map(r => ({
     ...r,
     cidTexto: formatarCid(r.cid),
-    nestaInternacao: episodioId != null && r.episodio_id === episodioId,
+    // Só diagnóstico: a diabetes registrada hoje não "é desta internação" —
+    // ela só foi anotada nela.
+    nestaInternacao: r.categoria === "diagnostico" && episodioId != null && r.episodio_id === episodioId,
   }));
   const ativos = vigentes.filter(estaAtiva);
   const conhecidas = new Set(CATEGORIAS.map(c => c.chave));
@@ -232,15 +234,27 @@ export function dadosDaMudanca(anterior, acao, { motivo = "", formulario = null,
   return { dados: { ...base, ...novo, corrige_id: anterior.id, motivo_correcao: m }, erro: null };
 }
 
-/** A linha de detalhe de um registro: "Hipótese · moderada · desde 03/12/2026". */
+/** O texto que cada mudança grava quando ninguém escreve observação — repeti-lo na tela não diz nada. */
+const MOTIVOS_PADRAO = new Set(["Diagnóstico confirmado", "Hipótese descartada", "Resolvido"]);
+
+/**
+ * A linha de detalhe de um registro: "Confirmado · moderada · desde 03/12/2026".
+ *
+ * "Hipótese" não entra: a marca HIPÓTESE já está ao lado do nome. E o
+ * motivo da última mudança entra quando alguém o ESCREVEU — sem isso, a
+ * correção de um CID errado não deixava vestígio nenhum na tela (visto na
+ * caminhada do demo, 07/12).
+ */
 export function detalheDe(r = {}, fmtData = d => d) {
   const partes = [];
-  if (r.categoria === "diagnostico" && CERTEZAS[r.certeza]) partes.push(CERTEZAS[r.certeza]);
+  if (r.categoria === "diagnostico" && r.certeza === "confirmado") partes.push(CERTEZAS.confirmado);
   if (r.gravidade) partes.push(r.gravidade);
   if (r.inicio) partes.push(`desde ${fmtData(r.inicio)}`);
   if (!estaAtiva(r)) {
     partes.push(SITUACOES[r.situacao] || r.situacao);
     if (r.fim) partes.push(`em ${fmtData(r.fim)}`);
   }
+  const motivo = texto(r.motivo_correcao);
+  if (r.corrige_id && motivo && !MOTIVOS_PADRAO.has(motivo)) partes.push(`última mudança: ${motivo}`);
   return partes.join(" · ");
 }

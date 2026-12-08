@@ -40,6 +40,9 @@ describe("a lista que vale", () => {
     expect(l.total).toBe(2);
     expect(l.ativos[0].itens[0]).toMatchObject({ cidTexto: "J18.9", nestaInternacao: true });
     expect(l.ativos[1].itens[0].nestaInternacao).toBe(false);
+    // comorbidade anotada nesta internação não é "desta internação"
+    const dm = listaDeProblemas([{ ...HAS, episodio_id: 7 }], { episodioId: 7 });
+    expect(dm.ativos[0].itens[0].nestaInternacao).toBe(false);
   });
 
   it("resolvido e descartado saem dos ativos e vão para os encerrados", () => {
@@ -145,8 +148,14 @@ describe("🔴 mudar é gravar uma linha nova que aponta para a anterior", () =>
 
 describe("a linha de detalhe", () => {
   it("só o que existe", () => {
-    expect(detalheDe({ ...PNEUMONIA, gravidade: "moderada", inicio: "2026-12-03" })).toBe("Hipótese · moderada · desde 2026-12-03");
+    expect(detalheDe({ ...PNEUMONIA, gravidade: "moderada", inicio: "2026-12-03" })).toBe("moderada · desde 2026-12-03");
+    expect(detalheDe({ ...PNEUMONIA, certeza: "confirmado" })).toBe("Confirmado");
     expect(detalheDe({ ...HAS, situacao: "resolvida", fim: "2026-12-07" })).toBe("Resolvido · em 2026-12-07");
     expect(detalheDe({})).toBe("");
+  });
+
+  it("🔴 a correção deixa vestígio: o motivo escrito aparece; o texto padrão, não", () => {
+    expect(detalheDe({ ...HAS, corrige_id: 2, motivo_correcao: "Faltou a subcategoria do CID" })).toBe("última mudança: Faltou a subcategoria do CID");
+    expect(detalheDe({ ...PNEUMONIA, certeza: "confirmado", corrige_id: 1, motivo_correcao: "Diagnóstico confirmado" })).toBe("Confirmado");
   });
 });
