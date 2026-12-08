@@ -19,6 +19,7 @@
 // ═══════════════════════════════════════════════════════════
 
 import { contextoClinico } from "../clinico/contexto.js";
+import { condicoesVigentes, estaAtiva } from "./diagnosticos.js";
 import { idadeDetalhada } from "../pacientes/identidade.js";
 
 /**
@@ -40,12 +41,14 @@ export function idadeEmAnos(paciente, hoje = new Date()) {
  *
  *   paciente       a linha de `pacientes` (usa `data_nascimento`)
  *   alergias       o histórico de `pep_alergias`
- *   condicoes      `pep_condicoes` — "sonda" em alguma delas liga a regra
- *                  de não triturar
+ *   condicoes      `pep_condicoes` — "sonda" numa condição ATIVA e vigente
+ *                  liga a regra de não triturar. Vigente: a correção
+ *                  substitui o corrigido; a sonda retirada ("resolvida")
+ *                  deixa de valer.
  *   clearanceRenal da última aferição de sinais vitais, se houver
  */
 export function contextoDoInternado({ paciente, alergias, condicoes, clearanceRenal } = {}, hoje = new Date()) {
-  const lista = Array.isArray(condicoes) ? condicoes : [];
+  const lista = condicoesVigentes(condicoes).filter(estaAtiva);
   return contextoClinico({
     idade: idadeEmAnos(paciente, hoje),
     clearance_renal: clearanceRenal ?? null,

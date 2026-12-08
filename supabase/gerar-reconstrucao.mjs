@@ -359,6 +359,7 @@ const ORDEM = [
   // `pep_liberar_prescricao`, que nasce na migração logo acima — por isso
   // depois dela, nunca antes.
   "migracao-pep-prescricao-grupos.sql",
+  "migracao-pep-condicoes-diagnostico.sql",
   // Copia a data de nascimento para `pep_episodios`: precisa de
   // `pacientes` (com `data_nascimento`, da migração de identificação) e do
   // episódio, os dois já criados acima.

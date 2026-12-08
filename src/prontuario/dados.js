@@ -58,7 +58,9 @@ export async function carregarProntuario(sb, prontuario) {
     // Pela PESSOA, não pelo número: a alergia registrada antes de unificar
     // o prontuário não aparecia aqui — nem na prescrição, nem na pulseira.
     carregarAlergiasDoPaciente(sb, prontuario),
-    sb(`pep_condicoes?prontuario=eq.${p}&select=*&order=criado_em.desc`).catch(() => []),
+    // 🔴 null, e não []: a lista de problemas que não deu para ler não pode
+    // virar "nenhum diagnóstico registrado" — nem desligar a regra da sonda.
+    sb(`pep_condicoes?prontuario=eq.${p}&select=*&order=criado_em.desc`).catch(() => null),
     // A data de nascimento alimenta as regras de criança e de idoso do motor
     // de alertas. Sem ela o contexto ia com `idade: null` fixo, e nenhuma das
     // duas disparava para paciente internado.
@@ -77,7 +79,7 @@ export async function carregarProntuario(sb, prontuario) {
   const medicamentosUso = await sb(`pep_medicamentos_uso?prontuario=eq.${p}&select=*&order=criado_em.desc`).catch(() => []);
 
   if (!ativo) {
-    return { episodios: eps, episodio: null, paciente, alergias: alergias || [], condicoes: condicoes || [],
+    return { episodios: eps, episodio: null, paciente, alergias: alergias || [], condicoes: listaLida(condicoes),
              medicamentosUso: listaLida(medicamentosUso), validacoesFarmacia: [],
              prescricoes: [], itens: [], eventos: [], administracoes: [], sinais: [], evolucoes: [],
              anotacoes: [], anamneses: [], reconciliacoes: [], reconciliacaoItens: [], sumarios: [],
@@ -316,6 +318,29 @@ export async function registrarAnamnese(sb, episodio, dados, user) {
 }
 
 /** Registra alergia do PACIENTE (não do episódio). */
+/**
+ * Grava um diagnóstico/condição — novo, ou a linha que muda um anterior
+ * (`corrige_id`). Devolve a linha gravada.
+ *
+ * 🔴 Confere a linha devolvida: o PostgREST pode responder sem corpo e a
+ * tela diria "registrado" sobre nada. E o índice único de `corrige_id`
+ * recusa a segunda mudança do mesmo registro — alguém mudou antes.
+ */
+export async function registrarCondicao(sb, prontuario, dados, user) {
+  const r = await sb("pep_condicoes", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({ prontuario, ...dados, ...assinatura(user) }),
+  });
+  const linha = Array.isArray(r) ? r[0] : r;
+  if (!linha?.id) {
+    throw new Error(dados?.corrige_id
+      ? "Não foi gravado. Se outra pessoa mudou este registro agora há pouco, recarregue a tela e veja a versão atual."
+      : "Não foi gravado — o banco não confirmou o registro.");
+  }
+  return linha;
+}
+
 export async function registrarAlergia(sb, prontuario, alergia, user) {
   return sb("pep_alergias", {
     method: "POST",

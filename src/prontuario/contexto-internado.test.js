@@ -11,6 +11,7 @@ import { describe, it, expect } from "vitest";
 import { contextoDoInternado, idadeEmAnos } from "./contexto-internado.js";
 import { analisarPrescricaoClinica } from "../clinico/alertas.js";
 import { carregarProntuario } from "./dados.js";
+import { naoDeuParaLer } from "../util/leitura.js";
 
 const HOJE = new Date("2026-09-16T12:00:00");
 
@@ -53,6 +54,17 @@ describe("🔴 contextoDoInternado", () => {
     expect(ctx).toMatchObject({ idade: 7, clearance_renal: 25, em_sonda: true, alergiasIncertas: false });
   });
 
+  it("🔴 sonda retirada (resolvida) ou corrigida deixa de valer", () => {
+    // Antes da tela de diagnósticos ninguém mudava pep_condicoes; agora
+    // "Resolver" grava uma linha nova — e a regra lia QUALQUER linha.
+    const sonda = { id: 1, descricao: "Em uso de sonda nasoenteral", situacao: "ativa" };
+    const retirada = { id: 2, descricao: "Em uso de sonda nasoenteral", situacao: "resolvida", corrige_id: 1 };
+    expect(contextoDoInternado({ condicoes: [sonda, retirada] }, HOJE).em_sonda).toBe(false);
+    const corrigida = { id: 3, descricao: "Gastrostomia", situacao: "ativa", corrige_id: 1 };
+    expect(contextoDoInternado({ condicoes: [sonda, corrigida] }, HOJE).em_sonda).toBe(false);
+    expect(contextoDoInternado({ condicoes: [{ descricao: "sonda vesical", situacao: "descartada" }] }, HOJE).em_sonda).toBe(false);
+  });
+
   it("alergia de pep_alergias entra no contexto", () => {
     const ctx = contextoDoInternado({ alergias: [{ id: 1, agente: "Dipirona", substancia: "dipirona", situacao: "ativa" }] }, HOJE);
     expect(ctx.alergias).toMatch(/dipirona/i);
@@ -86,5 +98,23 @@ describe("carregarProntuario traz o paciente", () => {
   it("paciente não cadastrado ou leitura falhada → `null`, e o motor avisa pela idade ausente", async () => {
     expect((await carregarProntuario(banco([]), "P-1")).paciente).toBe(null);
     expect((await carregarProntuario(banco(null), "P-1")).paciente).toBe(null);
+  });
+});
+
+describe("🔴 lista de problemas que não deu para ler", () => {
+  // Era `.catch(() => [])`: a leitura que falhava virava "nenhum diagnóstico
+  // registrado" na tela nova — e desligava a regra da sonda sem aviso.
+  const banco = ({ episodio }) => async recurso => {
+    if (recurso.startsWith("pep_condicoes")) throw new Error("500");
+    if (recurso.startsWith("pep_episodios")) return episodio ? [{ id: 7, prontuario: "P-1", status: "aberto" }] : [];
+    return [];
+  };
+  it("com internação aberta, chega como FALHA — não como lista vazia", async () => {
+    const d = await carregarProntuario(banco({ episodio: true }), "P-1");
+    expect(naoDeuParaLer(d.condicoes)).toBe(true);
+  });
+  it("sem internação aberta, também", async () => {
+    const d = await carregarProntuario(banco({ episodio: false }), "P-1");
+    expect(naoDeuParaLer(d.condicoes)).toBe(true);
   });
 });

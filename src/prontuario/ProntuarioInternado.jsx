@@ -41,6 +41,8 @@ import AltaHospitalar from "./AltaHospitalar.jsx";
 import Escalas from "./Escalas.jsx";
 import SAE from "./SAE.jsx";
 import Adep from "./Adep.jsx";
+import Diagnosticos from "./Diagnosticos.jsx";
+import { listaDeProblemas } from "./diagnosticos.js";
 import { idadeEmAnos } from "./contexto-internado.js";
 import { comoExibir } from "../pacientes/identidade.js";
 import { BarraDoPaciente, NavLateral } from "./LayoutLateral.jsx";
@@ -144,6 +146,7 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
     <>
         {aba === "visao"      && <Visao d={d} ep={ep} itens={itens} alertas={alertas} ultimo={ultimo} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
         {aba === "admissao"   && <Anamnese sb={sb} episodio={ep} currentUser={currentUser} anamneses={d.anamneses} onPronto={recarregar} />}
+        {aba === "diagnosticos" && <Diagnosticos condicoes={d.condicoes} ep={ep} canEdit={canEdit} sb={sb} user={currentUser} onOk={recarregar} />}
         {aba === "prescricao" && (
           prescrevendo
             ? <NovaPrescricao sb={sb} episodio={ep} currentUser={currentUser}
@@ -192,9 +195,12 @@ export default function ProntuarioInternado({ sb, prontuario, currentUser, canEd
     </>
   );
 
+  const problemas = listaDeProblemas(d.condicoes, { episodioId: ep.id });
   const contagens = {
     admissao: d.anamneses?.length || 0, prescricao: itens.length, sinais: serie.length,
     escalas: d.escalas?.length || 0, sae: d.saeDiagnosticos?.length || 0, exames: nExames,
+    // Lista que não deu para ler fica sem número: zero e "não sei" não são a mesma coisa.
+    diagnosticos: problemas.falhou ? null : problemas.total,
   };
   const pendencias = { reconciliacao: recAdmissao.pendentes || 0 };
 
