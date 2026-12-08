@@ -136,3 +136,20 @@ describe("🔴 cada campo do prontuário vem da SUA tabela", () => {
     }
   });
 });
+
+// O gráfico de tendência dos sinais vitais (12/2026) avisa quando a leitura
+// falhou — mas só se a falha CHEGAR até ele. Com `.catch(() => [])` a
+// requisição que estoura virava "nenhuma aferição nas últimas 72 h".
+describe("🔴 a leitura dos sinais vitais que falha chega marcada", () => {
+  it("requisição que estoura vira FALHA, não lista vazia", async () => {
+    const { naoDeuParaLer } = await import("../util/leitura.js");
+    const sb = espiao();
+    const quebrado = async (caminho) => {
+      if (String(caminho).startsWith("pep_sinais_vitais")) throw new Error("rede caiu");
+      return sb(caminho);
+    };
+    const d = await carregarProntuario(quebrado, "T1");
+    expect(naoDeuParaLer(d.sinais)).toBe(true);
+    expect(naoDeuParaLer(d.prescricoes)).toBe(false);
+  });
+});

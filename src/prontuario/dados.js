@@ -109,7 +109,10 @@ export async function carregarProntuario(sb, prontuario) {
     // dada" de "não consegui ler" — a primeira mostra "pendente", e quem vê
     // "pendente" administra.
     sb(`pep_administracoes?episodio_id=eq.${e}&select=*&order=criado_em.desc`).catch(() => null),
-    sb(`pep_sinais_vitais?episodio_id=eq.${e}&select=*&order=aferido_em`).catch(() => []),
+    // `null` no `.catch`, não `[]`: o gráfico de tendência e a série
+    // precisam distinguir "nenhuma aferição" de "não consegui ler" — a
+    // primeira é um paciente sem sinais vitais; a segunda, uma tela cega.
+    sb(`pep_sinais_vitais?episodio_id=eq.${e}&select=*&order=aferido_em`).catch(() => null),
     sb(`pep_evolucoes?prontuario=eq.${p}&select=*&order=criado_em.desc`).catch(() => []),
     sb(`pep_anotacoes_enfermagem?episodio_id=eq.${e}&select=*&order=criado_em.desc`).catch(() => []),
     sb(`pep_anamneses?episodio_id=eq.${e}&select=*&order=criado_em.desc`).catch(() => []),
