@@ -9,6 +9,7 @@ import { useState } from "react";
 import { gradeAdep, podeAdministrarDaGrade, administracaoDaDose } from "./adep.js";
 import { registrarAdministracao } from "./dados.js";
 import { fmtDataBR } from "../util/datas.js";
+import { resumoDoItem } from "./prescricao-grupos.js";
 
 const cor = { borda: "var(--border)", sup: "var(--surface)", txt3: "var(--text-3)", mut: "var(--text-muted)" };
 const cartao = { background: cor.sup, border: `1px solid ${cor.borda}`, borderRadius: 10, padding: "14px 16px", marginBottom: 14 };
@@ -30,6 +31,7 @@ const ORIGENS = {
   sugerido:     { c: "var(--text-muted)", t: "horário sugerido", dica: "Derivado da frequência, a partir das 06h. Ninguém aprazou ainda." },
   indisponivel: { c: "#f43f5e", t: "aprazamento não lido", dica: "Não foi possível ler o aprazamento. Os horários são derivados e pode haver plano que a grade não mostra." },
   sos:          { c: "#d97706", t: "SE NECESSÁRIO", dica: "Sem horário fixo. Cada administração aparece na hora em que foi feita." },
+  continuo:     { c: "#38bdf8", t: "CONTÍNUO", dica: "Corre sem parar (soro de manutenção, O₂). Sem horário de dose; o que foi registrado aparece na hora em que aconteceu." },
 };
 
 function Chip({ estado, texto, titulo, onClick }) {
@@ -123,7 +125,7 @@ export default function Adep({ itens, presc, aprazamentos, adms, ep, canEdit, sb
                   <td style={{ position: "sticky", left: 0, zIndex: 1, background: cor.sup, padding: "8px 10px", verticalAlign: "top",
                                borderBottom: `1px solid ${cor.borda}`, borderRight: `1px solid ${cor.borda}` }}>
                     <div style={{ fontWeight: 700 }}>{linha.item.descricao}</div>
-                    <div style={{ fontSize: 11, color: cor.txt3 }}>{[linha.item.dose, linha.item.via, linha.item.frequencia].filter(Boolean).join(" · ")}</div>
+                    <div style={{ fontSize: 11, color: cor.txt3 }}>{resumoDoItem(linha.item)}</div>
                     {o && <div title={o.dica} style={{ fontSize: 9.5, fontWeight: 800, color: o.c, marginTop: 2 }}>{o.t}</div>}
                   </td>
                   {g.colunas.map((_, k) => {

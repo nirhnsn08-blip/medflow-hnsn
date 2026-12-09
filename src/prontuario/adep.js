@@ -75,6 +75,9 @@ const foiDada = a => (a.status || "administrado") === "administrado";
  */
 function previstosDoItem(item, aprazamentos, inicio, fim, inicioPrescricao) {
   if (item.se_necessario) return { origem: "sos", slots: [] };
+  // Soro e O₂ contínuos correm sem horário de dose: a linha diz CONTÍNUO, e
+  // não deriva horário de uma frequência que não existe.
+  if (item.continuo) return { origem: "continuo", slots: [] };
   const vig = dosesVigentes(aprazamentos, item.id);
   if (vig && vig.length) {
     return {

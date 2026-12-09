@@ -355,6 +355,10 @@ const ORDEM = [
   // pep_prescricoes (pep-fase1) e políticas que usam pode_editar
   // (acesso-funcoes). Antes do rls-leitura, que recria a leitura dela igual.
   "migracao-pep-prescricao-rascunho.sql",
+  // Colunas novas em `pep_prescricao_itens` (pep-fase1) e a RECRIAÇÃO de
+  // `pep_liberar_prescricao`, que nasce na migração logo acima — por isso
+  // depois dela, nunca antes.
+  "migracao-pep-prescricao-grupos.sql",
   // Copia a data de nascimento para `pep_episodios`: precisa de
   // `pacientes` (com `data_nascimento`, da migração de identificação) e do
   // episódio, os dois já criados acima.
