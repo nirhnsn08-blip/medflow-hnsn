@@ -78,10 +78,108 @@ export const ESCALAS = {
       [4, "Grau 4 — + cordão > 2,5 cm / drenagem purulenta"],
     ),
   },
+
+  // ═══════════════════════════════════════════════════════════
+  // ESCALAS DE TERAPIA INTENSIVA (12/2026)
+  //
+  // Entram no MESMO catálogo e na MESMA tabela (`enf_escalas`) das outras:
+  // escala de UTI não é outra espécie de escala, é escala aplicada na UTI.
+  // Uma tabela `uti_escalas` separada faria a mesma pergunta ter duas
+  // respostas conforme o leito do paciente — e o prontuário é único
+  // (CFM 1.638/2002).
+  //
+  // ⚠️ O CAM-ICU NÃO ESTÁ AQUI. Ele não é soma nem valor: é um algoritmo de
+  // quatro aspectos com uma condição de aplicabilidade (RASS). Mora em
+  // `src/uti/delirium.js`, com motor próprio e teste.
+  // ═══════════════════════════════════════════════════════════
+
+  // Dor em quem NÃO consegue relatar — o buraco que a escala 0–10 deixa na
+  // UTI. Paciente sedado e intubado não dá nota para a própria dor, e
+  // "não relatou dor" vinha sendo lido como "não tem dor".
+  bps: {
+    nome: "BPS", sub: "Dor em paciente sedado e ventilado (3–12)", tipo: "soma",
+    itens: [
+      { chave: "facial", rotulo: "Expressão facial", opcoes: op([1, "Relaxada"], [2, "Parcialmente tensa"], [3, "Totalmente tensa"], [4, "Fazendo careta"]) },
+      { chave: "membros", rotulo: "Membros superiores", opcoes: op([1, "Sem movimento"], [2, "Parcialmente fletidos"], [3, "Totalmente fletidos com flexão dos dedos"], [4, "Permanentemente retraídos"]) },
+      { chave: "ventilacao", rotulo: "Adaptação à ventilação mecânica", opcoes: op([1, "Tolerando"], [2, "Tossindo, mas tolerando a maior parte do tempo"], [3, "Brigando com o ventilador"], [4, "Impossível ventilar"]) },
+    ],
+  },
+
+  // Alternativa ao BPS que serve TAMBÉM a extubado: o 4º item troca de
+  // pergunta conforme o paciente esteja ou não no ventilador.
+  cpot: {
+    nome: "CPOT", sub: "Dor em paciente crítico (0–8)", tipo: "soma",
+    itens: [
+      { chave: "facial", rotulo: "Expressão facial", opcoes: op([0, "Relaxada, neutra"], [1, "Tensa (franze a testa, orbital contraída)"], [2, "Fazendo careta"]) },
+      { chave: "corporais", rotulo: "Movimentos corporais", opcoes: op([0, "Ausência de movimentos"], [1, "Proteção (movimentos lentos e cautelosos)"], [2, "Inquietação / agitação"]) },
+      { chave: "muscular", rotulo: "Tensão muscular", opcoes: op([0, "Relaxado"], [1, "Tenso, rígido"], [2, "Muito tenso ou rígido"]) },
+      { chave: "ventilador", rotulo: "Ventilador (intubado) OU vocalização (extubado)", opcoes: op([0, "Tolerando / fala em tom normal ou calado"], [1, "Tossindo mas tolerando / suspiros, gemidos"], [2, "Brigando com o ventilador / chorando, soluçando"]) },
+    ],
+  },
+
+  // Sedação por resposta ao estímulo. Mais antiga que a RASS e ainda muito
+  // usada; fica disponível para a equipe que trabalha com ela.
+  ramsay: {
+    nome: "Ramsay", sub: "Nível de sedação (1–6)", tipo: "opcoes",
+    opcoes: op(
+      [1, "1 — ansioso, agitado ou inquieto"],
+      [2, "2 — cooperativo, orientado e tranquilo"],
+      [3, "3 — sonolento, responde a comandos"],
+      [4, "4 — dormindo, resposta rápida a estímulo glabelar / som alto"],
+      [5, "5 — dormindo, resposta lenta a estímulo"],
+      [6, "6 — sem resposta a estímulo"],
+    ),
+  },
+
+  // 🔴 FRAQUEZA ADQUIRIDA NA UTI. Seis grupos musculares dos DOIS lados,
+  // 0–5 cada: total 0–60, e abaixo de 48 define fraqueza adquirida na UTI.
+  // Só é aplicável em paciente desperto e cooperativo (RASS ≥ −1), e a tela
+  // precisa dizer isso em vez de aceitar zeros de quem está sedado.
+  mrc: {
+    nome: "MRC", sub: "Força muscular — fraqueza adquirida na UTI (0–60)", tipo: "soma",
+    exigeDesperto: true,
+    itens: [
+      ["ombro_d", "Abdução de ombro — direito"], ["ombro_e", "Abdução de ombro — esquerdo"],
+      ["cotovelo_d", "Flexão de cotovelo — direito"], ["cotovelo_e", "Flexão de cotovelo — esquerdo"],
+      ["punho_d", "Extensão de punho — direito"], ["punho_e", "Extensão de punho — esquerdo"],
+      ["quadril_d", "Flexão de quadril — direito"], ["quadril_e", "Flexão de quadril — esquerdo"],
+      ["joelho_d", "Extensão de joelho — direito"], ["joelho_e", "Extensão de joelho — esquerdo"],
+      ["tornozelo_d", "Dorsiflexão de tornozelo — direito"], ["tornozelo_e", "Dorsiflexão de tornozelo — esquerdo"],
+    ].map(([chave, rotulo]) => ({
+      chave, rotulo,
+      opcoes: op([0, "0 — nenhuma contração"], [1, "1 — contração visível sem movimento"], [2, "2 — movimento sem vencer a gravidade"],
+                 [3, "3 — vence a gravidade"], [4, "4 — vence resistência parcial"], [5, "5 — força normal"]),
+    })),
+  },
+
+  // Mobilização precoce: onde o paciente chegou HOJE. É o indicador que faz
+  // a fisioterapia e a enfermagem falarem a mesma língua na visita.
+  ims: {
+    nome: "IMS", sub: "Mobilidade na UTI (0–10)", tipo: "opcoes",
+    opcoes: op(
+      [0, "0 — nada (deitado, sem mobilização ativa)"],
+      [1, "1 — exercícios passivos no leito"],
+      [2, "2 — sentado no leito, exercícios ativos"],
+      [3, "3 — transferido passivamente para a poltrona"],
+      [4, "4 — senta na beira do leito"],
+      [5, "5 — fica de pé"],
+      [6, "6 — transfere-se do leito para a poltrona"],
+      [7, "7 — marcha estacionária"],
+      [8, "8 — caminha com ajuda de 2 pessoas"],
+      [9, "9 — caminha com ajuda de 1 pessoa"],
+      [10, "10 — caminha sozinho (com ou sem auxílio de marcha)"],
+    ),
+  },
 };
 
 // Ordem em que aparecem na tela.
 export const ORDEM_ESCALAS = ["braden", "morse", "dor", "flebite", "glasgow", "rass", "fugulin"];
+
+// As que a UTI usa, na ordem da visita à beira-leito: primeiro o nível de
+// consciência (que decide se as outras são aplicáveis), depois dor, depois
+// função. Fica separado de ORDEM_ESCALAS para não encher a tela da
+// enfermaria com instrumento que ela não usa.
+export const ORDEM_ESCALAS_UTI = ["rass", "ramsay", "glasgow", "bps", "cpot", "dor", "mrc", "ims", "braden", "morse", "flebite"];
 
 // Estágios de lesão por pressão (NPUAP/EPUAP).
 export const ESTAGIOS_LPP = [

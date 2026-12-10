@@ -7,7 +7,9 @@
 // Escalas por SOMA de subitens: Braden, Morse, Fugulin, Glasgow.
 // Escalas por VALOR direto: dor (0–10), RASS (−5 a +4), flebite (grau 0–4).
 
-const TIPO_SOMA = new Set(["braden", "morse", "fugulin", "glasgow"]);
+// `bps`, `cpot` e `mrc` entraram com a UTI (12/2026): também são soma de
+// subitens. O CAM-ICU não entra aqui — é algoritmo, mora em `uti/delirium.js`.
+const TIPO_SOMA = new Set(["braden", "morse", "fugulin", "glasgow", "bps", "cpot", "mrc"]);
 
 // Score da escala. Soma os subitens (escalas de soma) ou lê o valor direto
 // (dor/rass/flebite, guardados em `itens.valor`). Retorna null se não dá.
