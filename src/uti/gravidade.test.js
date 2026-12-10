@@ -142,7 +142,7 @@ describe("calcularSofa", () => {
   it("🔴 SISTEMA NÃO MEDIDO NÃO VALE ZERO — e o SOFA se declara parcial", () => {
     // SOFA 9 com dois sistemas sem coleta não é SOFA 9: é SOFA 9 de
     // quatro sistemas. Zero ponto significa "órgão funcionando".
-    const { plaquetas, bilirrubina, ...semLab } = completo;
+    const { plaquetas: _p, bilirrubina: _b, ...semLab } = completo;
     const r = calcularSofa(semLab);
     expect(r.total).toBe(7);
     expect(r.completo).toBe(false);
@@ -182,7 +182,7 @@ describe("deltaSofa", () => {
     // É assim que um painel "mostra melhora" no dia em que o laboratório
     // não rodou: o SOFA cai porque dois sistemas sumiram da conta.
     const ontem = calcularSofa(seis);
-    const { plaquetas, ...semPlaq } = seis;
+    const { plaquetas: _pl, ...semPlaq } = seis;
     const hoje = calcularSofa(semPlaq);
     const d = deltaSofa(hoje, ontem);
     expect(d.comparavel).toBe(false);

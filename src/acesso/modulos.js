@@ -104,6 +104,14 @@ export const MODULOS = [
     nota: "Prontuário completo. É o módulo de maior sensibilidade do sistema." },
   { chave: "maternidade",  label: "Maternidade",        grupo: "Clínica e assistencial", clinico: true,
     nota: "Valentrax Maternity Center: admissão obstétrica, trabalho de parto, parto, RN e puerpério — mãe e recém-nascido como uma jornada. Os dados clínicos moram no módulo Paciente." },
+  // ⚠️ MÓDULO PRÓPRIO, não uma aba do Giro de Leitos. O paciente de UTI já
+  // aparecia como leito ocupado, e isso diz QUE ELE ESTÁ LÁ — não como está
+  // sendo tratado. O que o módulo acrescenta não cabe em leito: dispositivo-dia
+  // (denominador de seis dos nove indicadores da IN 4/2010), balanço hídrico
+  // por turno e acumulado, parâmetro de ventilador, dose de droga em infusão
+  // contínua, SOFA diário e os sete bundles.
+  { chave: "uti",          label: "Terapia Intensiva",  grupo: "Clínica e assistencial", clinico: true,
+    nota: "UTI de 10 leitos (RDC 7/2010). Dispositivo-dia e os indicadores obrigatórios da IN 4/2010, balanço hídrico por turno e acumulado, ventilação com peso predito, dose de infusão contínua por unidade da droga, SOFA, CAM-ICU e os bundles de PAV, CVC e cateter vesical. Prontuário identificável." },
   { chave: "farmacia",     label: "Farmácia",           grupo: "Farmácia" },
   // ⚠️ `semMenu`: é ABA da Farmácia ("Registro e referência" → Controlados),
   // com permissão própria porque o livro de controlados tem regra legal

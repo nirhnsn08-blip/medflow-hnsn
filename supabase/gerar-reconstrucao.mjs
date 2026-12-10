@@ -363,6 +363,15 @@ const ORDEM = [
   // `pacientes` (com `data_nascimento`, da migração de identificação) e do
   // episódio, os dois já criados acima.
   "migracao-episodio-data-nascimento.sql",
+  // Terapia intensiva: sete tabelas novas com FK para `pep_episodios`
+  // (pep-fase1), e o seed dos 10 leitos, que precisa de `leitos` com a
+  // coluna `setor` (ps-origem-elo) e de `setores`. As políticas de escrita
+  // usam `pode_editar`/`pode_ver_algum` (acesso-funcoes). Antes do
+  // rls-leitura, que recria a leitura das sete igual.
+  "migracao-uti.sql",
+  // Os grants do módulo `uti`. Depois das tabelas (não depende delas, mas a
+  // ordem conta a história) e depois de perfis_acesso/perfis_permissoes.
+  "migracao-perfis-uti.sql",
   // Por último de propósito: reescreve as políticas de SELECT de TODAS as
   // tabelas criadas acima — inclusive as da Laura, que subiram SEM RLS. Num
   // banco novo, é o que impede o hospital de nascer com a leitura aberta.

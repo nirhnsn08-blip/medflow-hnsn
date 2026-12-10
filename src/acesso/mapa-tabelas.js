@@ -289,6 +289,29 @@ export const MAPA_TABELAS = {
   mat_recem_nascidos:       ["paciente", "maternidade"],
   mat_alojamento:           ["paciente", "maternidade"],
 
+  // ── Terapia intensiva (12/2026) ───────────────────────────
+  // Nasce com o módulo PRÓPRIO na lista desde o primeiro dia — é a lição
+  // que a Maternidade pagou em 20/10/2026, quando as seis tabelas dela
+  // ficaram só com `paciente` e a tela que PRODUZ o dado vinha vazia.
+  //
+  // 🔴 E O `scih` ENTRA EM DUAS DELAS, DE PROPÓSITO. A densidade de
+  // incidência de PAV, de IPCS e de ITU é "infecções ÷ dispositivo-dia ×
+  // 1.000". A CCIH é quem conta as infecções (o numerador) e é quem
+  // responde pelo indicador — mas o DENOMINADOR mora aqui, em
+  // `uti_admissoes` (paciente-dia) e `uti_dia` (dispositivo-dia). Sem
+  // estas duas linhas, o SCIH teria de pedir o número para a UTI por
+  // WhatsApp todo mês, que é exatamente como ele é contado errado hoje na
+  // maioria dos hospitais.
+  uti_admissoes:            ["paciente", "uti", "scih"],
+  uti_dia:                  ["paciente", "uti", "scih"],
+  uti_balanco:              ["paciente", "uti"],
+  uti_sofa:                 ["paciente", "uti"],
+  uti_ventilacao:           ["paciente", "uti"],
+  // A farmácia lê as infusões porque é ela quem valida diluição e dose —
+  // a UTI é o setor que mais consome droga em infusão contínua.
+  uti_infusoes:             ["paciente", "uti", "farmacia"],
+  uti_passagem:             ["paciente", "uti"],
+
   // ── SCIH ──────────────────────────────────────────────────
   scih_casos:               ["scih", "paciente"],
   // Indicadores mensais agregados — sem paciente.
@@ -361,6 +384,12 @@ export const SENSIVEIS = new Set([
   "leitos", "leitos_saidas",
   "mat_admissoes", "mat_alojamento", "mat_episodios", "mat_partos", "mat_recem_nascidos",
   "mat_trabalho_parto",
+  // Terapia intensiva: as sete são prontuário. `uti_dia` parece checklist
+  // administrativo e não é — ele diz que o paciente está no ventilador, com
+  // cateter central e com sonda vesical, que é informação clínica
+  // identificável tanto quanto um diagnóstico.
+  "uti_admissoes", "uti_balanco", "uti_dia", "uti_infusoes", "uti_passagem",
+  "uti_sofa", "uti_ventilacao",
   "nsp_acoes", "nsp_incidente_eventos", "nsp_incidentes", "nsp_rca",
   "pacientes",
   "pep_acessos", "pep_administracoes", "pep_alergias", "pep_anamneses",

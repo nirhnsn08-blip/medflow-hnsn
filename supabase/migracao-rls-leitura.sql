@@ -217,7 +217,7 @@ $converter$;
 -- PARTE 3/5 — A POLÍTICA DE LEITURA DE CADA TABELA
 --
 -- Uma linha por tabela: o nome e quem pode ler. O comentário à direita é
--- a mesma coisa em português. 27 das 120 tabelas ficam abertas a
+-- a mesma coisa em português. 27 das 127 tabelas ficam abertas a
 -- qualquer autenticado — são catálogo, referência e configuração, sem
 -- nenhum dado de paciente. Isso é DECISÃO declarada, não sobra: negar
 -- `farm_medicamentos` desligaria o motor de alertas dentro do PS e do PEP.
@@ -364,7 +364,14 @@ begin
       ('sup_pedidos', 'public.pode_ver_algum(''suprimentos'')'),                                      -- suprimentos
       ('sup_requisicoes', 'public.pode_ver_algum(''suprimentos'')'),                                  -- suprimentos
       ('tiss_guias', 'public.pode_ver_algum(''faturamento'', ''atendimento'')'),                      -- faturamento, atendimento
-      ('usuarios_permissoes', 'public.pode_ver_algum(''users'') or user_id = auth.uid()')             -- users, @proprio
+      ('usuarios_permissoes', 'public.pode_ver_algum(''users'') or user_id = auth.uid()'),            -- users, @proprio
+      ('uti_admissoes', 'public.pode_ver_algum(''paciente'', ''uti'', ''scih'')'),                    -- paciente, uti, scih
+      ('uti_balanco', 'public.pode_ver_algum(''paciente'', ''uti'')'),                                -- paciente, uti
+      ('uti_dia', 'public.pode_ver_algum(''paciente'', ''uti'', ''scih'')'),                          -- paciente, uti, scih
+      ('uti_infusoes', 'public.pode_ver_algum(''paciente'', ''uti'', ''farmacia'')'),                 -- paciente, uti, farmacia
+      ('uti_passagem', 'public.pode_ver_algum(''paciente'', ''uti'')'),                               -- paciente, uti
+      ('uti_sofa', 'public.pode_ver_algum(''paciente'', ''uti'')'),                                   -- paciente, uti
+      ('uti_ventilacao', 'public.pode_ver_algum(''paciente'', ''uti'')')                              -- paciente, uti
     ) as v(tabela, cond)
   loop
     if not exists (
@@ -544,7 +551,14 @@ begin
       ('sup_pedidos', 'public.pode_editar_algum(''suprimentos'')'),                                   -- suprimentos
       ('sup_requisicoes', 'public.pode_editar_algum(''suprimentos'')'),                               -- suprimentos
       ('tiss_guias', 'public.pode_editar_algum(''faturamento'')'),                                    -- faturamento
-      ('usuarios_permissoes', 'public.pode_editar_algum(''users'') or user_id = auth.uid()')          -- users, @proprio
+      ('usuarios_permissoes', 'public.pode_editar_algum(''users'') or user_id = auth.uid()'),         -- users, @proprio
+      ('uti_admissoes', 'public.pode_editar_algum(''paciente'', ''uti'', ''scih'')'),                 -- paciente, uti, scih
+      ('uti_balanco', 'public.pode_editar_algum(''paciente'', ''uti'')'),                             -- paciente, uti
+      ('uti_dia', 'public.pode_editar_algum(''paciente'', ''uti'', ''scih'')'),                       -- paciente, uti, scih
+      ('uti_infusoes', 'public.pode_editar_algum(''paciente'', ''uti'', ''farmacia'')'),              -- paciente, uti, farmacia
+      ('uti_passagem', 'public.pode_editar_algum(''paciente'', ''uti'')'),                            -- paciente, uti
+      ('uti_sofa', 'public.pode_editar_algum(''paciente'', ''uti'')'),                                -- paciente, uti
+      ('uti_ventilacao', 'public.pode_editar_algum(''paciente'', ''uti'')')                           -- paciente, uti
     ) as v(tabela, cond)
   loop
     if not exists (
