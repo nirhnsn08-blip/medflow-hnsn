@@ -60,6 +60,20 @@ function arquivosDe(dir, acc = []) {
  */
 export const RESOLVIDOS_A_MAO = [
   {
+    // `inserir(sb, tabela, corpo, oQue)` é o ajudante de escrita do módulo
+    // de UTI: toda gravação passa por ele, e o alvo chega como argumento.
+    // Os chamadores estão todos no mesmo arquivo e TODOS passam literal —
+    // confira com: grep -n 'inserir(sb, "' src/uti/dados.js
+    onde: "uti/dados.js :: tabela",
+    por: "inserir(sb, tabela, …) — os chamadores passam o nome literal, no mesmo arquivo",
+    verbos: ["a"],
+    tabelas: [
+      "uti_admissoes", "uti_balanco", "uti_infusoes",
+      "uti_passagem", "uti_sofa", "uti_ventilacao",
+      "enf_escalas",
+    ],
+  },
+  {
     onde: "atendimento/dados.js :: cat.tabela",
     por: "sb(cat.tabela) — o alvo sai de CATALOGO_POR_CHAVE, enumerado abaixo",
     verbos: ["a"],

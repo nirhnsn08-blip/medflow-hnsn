@@ -263,7 +263,7 @@ export async function admitir(sb, dados, currentUser) {
 }
 
 /** Dá alta da UTI. */
-export async function darAlta(sb, admissaoId, { desfecho, destino, observacao } = {}, currentUser) {
+export async function darAltaDaUti(sb, admissaoId, { desfecho, destino, observacao } = {}, currentUser) {
   if (!sb || admissaoId == null) return { ok: false, motivo: "Sem conexão." };
   if (!desfecho) return { ok: false, motivo: "O desfecho é obrigatório: a taxa de mortalidade sai dele." };
   const r = await sb(`uti_admissoes?id=eq.${admissaoId}`, {

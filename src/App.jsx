@@ -97,6 +97,7 @@ import {  corEsperaFila } from "./clinico/leitos.js";
 const Atendimento = lazy(() => import("./atendimento/Atendimento.jsx"));
 const FaturamentoPage = lazy(() => import("./atendimento/FaturamentoSus.jsx"));
 const MaternidadePage = lazy(() => import("./maternidade/MaternidadePage.jsx"));
+const UtiPage = lazy(() => import("./uti/UtiPage.jsx"));
 const TorreDeComando = lazy(() => import("./executivo/TorreDeComando.jsx"));
 import { especialidadesDoCadastro } from "./ambulatorio/especialidades.js";
 
@@ -1196,6 +1197,7 @@ export default function App() {
     { id: "leitos", icon: "bed", label: "Giro de Leitos", ver: verModulo("leitos"), aviso: filaAviso.n ? filaAviso : null },
     { id: "paciente", icon: "record", label: "Paciente 360", ver: verModulo("paciente") },
     { id: "maternidade", icon: "activity", label: "Maternidade", ver: verModulo("maternidade") },
+    { id: "uti", icon: "activity", label: "Terapia Intensiva", ver: verModulo("uti") },
 
     // Ordenados por TEMPO ATÉ AGIR, não por hierarquia: protocolo tem
     // relógio contando, notificação é do dia, vigilância é de meses.
@@ -1355,6 +1357,7 @@ export default function App() {
           {active === "faturamento" && <FaturamentoPage sb={sbFetch} currentUser={currentUser} canEdit={canLaunch} onIrPara={navegar} />}
           {active === "paciente"  && <PacientePage sb={SB()} currentUser={currentUser} canEdit={canLaunch} prontuarioInicial={alvoNavegacao} />}
           {active === "maternidade" && <MaternidadePage sb={SB()} currentUser={currentUser} canEdit={canLaunch} onIrPara={navegar} />}
+          {active === "uti"         && <UtiPage sb={SB()} currentUser={currentUser} canEdit={canLaunch} />}
           {active === "executivo" && <TorreDeComando sb={SB()} verModulo={verModulo} navegar={navegar} />}
           {active === "print"     && canPrint    && <PrintDashboard sb={SB()} db={db} especialidades={especialidades} />}
           {active === "auditoria" && canAudit    && <TrilhaAuditoria sb={sbFetch} />}

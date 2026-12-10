@@ -2,7 +2,8 @@
 // BALANÇO HÍDRICO — por plantão, por 24 h e ACUMULADO
 //
 // É a conta mais feita de uma UTI e a que mais sai errada. O sistema atual
-// do Valentrax já tinha `pep_sinais_vitais.balanco_hidrico_ml`: UM NÚMERO
+// do Valentrax já guardava o balanço do dia na tabela de sinais vitais em
+// UMA COLUNA SÓ: UM NÚMERO
 // que alguém digita. Isso serve para enfermaria. Não serve para UTI, por
 // três motivos:
 //

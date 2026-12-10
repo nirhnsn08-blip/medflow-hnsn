@@ -18942,7 +18942,7 @@ create table if not exists public.uti_sofa (
 
   pao2 numeric, fio2 numeric, suporte_ventilatorio boolean,
   plaquetas numeric, bilirrubina numeric,
-  pam int, dopamina numeric, dobutamina numeric, noradrenalina numeric, adrenalina numeric,
+  pam_mmhg int, dopamina numeric, dobutamina numeric, noradrenalina numeric, adrenalina numeric,
   glasgow int, creatinina numeric, diurese_24h numeric,
 
   total          int,

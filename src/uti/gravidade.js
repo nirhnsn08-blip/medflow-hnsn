@@ -66,7 +66,7 @@ export const SISTEMAS_SOFA = [
   },
   {
     chave: "cardiovascular", nome: "Cardiovascular", medida: "PAM e droga vasoativa",
-    campos: ["pam", "dopamina", "dobutamina", "noradrenalina", "adrenalina"],
+    campos: ["pam_mmhg", "dopamina", "dobutamina", "noradrenalina", "adrenalina"],
     corte: "PAM ≥70=0 · PAM <70=1 · dopa ≤5 ou dobuta qualquer dose=2 · dopa >5 ou nora/adre ≤0,1=3 · dopa >15 ou nora/adre >0,1=4",
     nota: "Doses em µg/kg/min. A droga vale mais que a PAM: paciente com PAM 75 EM noradrenalina não está com 0 ponto — a pressão está sendo sustentada.",
   },
@@ -133,7 +133,7 @@ export function sofaHepatico({ bilirrubina } = {}) {
  * ⚠️ A ORDEM IMPORTA. Testa-se a droga ANTES da PAM, porque PAM normal com
  * noradrenalina correndo é pressão sustentada, não pressão boa.
  */
-export function sofaCardiovascular({ pam, dopamina, dobutamina, noradrenalina, adrenalina } = {}) {
+export function sofaCardiovascular({ pam_mmhg, dopamina, dobutamina, noradrenalina, adrenalina } = {}) {
   const dopa = num(dopamina) ?? 0;
   const dobu = num(dobutamina) ?? 0;
   const nora = num(noradrenalina) ?? 0;
@@ -141,7 +141,7 @@ export function sofaCardiovascular({ pam, dopamina, dobutamina, noradrenalina, a
   if (dopa > 15 || nora > 0.1 || adre > 0.1) return 4;
   if (dopa > 5 || nora > 0 || adre > 0) return 3;
   if (dopa > 0 || dobu > 0) return 2;
-  const p = num(pam);
+  const p = num(pam_mmhg);
   if (p == null) return null;
   return p < 70 ? 1 : 0;
 }

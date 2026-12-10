@@ -28,7 +28,7 @@ const SRC = path.join(path.resolve(__dirname), "..", "src");
 const MODULOS_COM_TELA = [
   "atendimento", "auditoria", "bloco", "executivo", "farmacia", "faturamento",
   "import", "leitos", "maternidade", "nsp", "overview", "paciente", "print",
-  "protocolos", "ps", "scih", "suprimentos", "users",
+  "protocolos", "ps", "scih", "suprimentos", "users", "uti",
 ];
 
 /**

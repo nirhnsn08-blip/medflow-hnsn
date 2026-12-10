@@ -58,7 +58,17 @@ export function somarDias(dia, n) {
   if (!a || !m || !d) return null;
   const t = new Date(Date.UTC(a, m - 1, d));
   t.setUTCDate(t.getUTCDate() + n);
-  return t.toISOString().slice(0, 10);
+  // 🔴 Montado a partir dos componentes UTC, e NÃO por
+  // `toISOString().slice(0, 10)`. Aqui o atalho seria seguro — a aritmética
+  // toda acontece em UTC —, mas o padrão em si é proibido no projeto, e com
+  // razão: a mesma linha copiada para um `Date` em hora local devolve o dia
+  // ANTERIOR no Brasil, que é o bug que já escreveu dado no dia errado. O
+  // guarda de dia civil varre o TEXTO, não a intenção, e é exatamente isso
+  // que o mantém útil — um guarda que aceita exceções para o caso de hoje
+  // não pega o caso de amanhã.
+  const mm = String(t.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(t.getUTCDate()).padStart(2, "0");
+  return `${t.getUTCFullYear()}-${mm}-${dd}`;
 }
 
 /** O dia civil de um carimbo `timestamptz` ou de uma data já pura. */

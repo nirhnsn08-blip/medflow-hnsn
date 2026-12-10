@@ -2238,7 +2238,7 @@ colunas(tabela, coluna, origem) as (values
   ('uti_sofa','glasgow','uti'),
   ('uti_sofa','id','uti'),
   ('uti_sofa','noradrenalina','uti'),
-  ('uti_sofa','pam','uti'),
+  ('uti_sofa','pam_mmhg','uti'),
   ('uti_sofa','pao2','uti'),
   ('uti_sofa','plaquetas','uti'),
   ('uti_sofa','por_sistema','uti'),

@@ -77,20 +77,20 @@ describe("sofaCoagulacao / sofaHepatico / sofaNeurologico", () => {
 
 describe("sofaCardiovascular", () => {
   it("PAM boa sem droga é zero; PAM baixa sem droga é 1", () => {
-    expect(sofaCardiovascular({ pam: 80 })).toBe(0);
-    expect(sofaCardiovascular({ pam: 65 })).toBe(1);
+    expect(sofaCardiovascular({ pam_mmhg: 80 })).toBe(0);
+    expect(sofaCardiovascular({ pam_mmhg: 65 })).toBe(1);
   });
   it("🔴 a DROGA vale mais que a PAM", () => {
     // PAM 85 com noradrenalina correndo não é 0 ponto: a pressão está
     // sendo sustentada. Avaliar PAM primeiro seria o erro clássico.
-    expect(sofaCardiovascular({ pam: 85, noradrenalina: 0.05 })).toBe(3);
-    expect(sofaCardiovascular({ pam: 85, noradrenalina: 0.5 })).toBe(4);
-    expect(sofaCardiovascular({ pam: 85, dobutamina: 5 })).toBe(2);
+    expect(sofaCardiovascular({ pam_mmhg: 85, noradrenalina: 0.05 })).toBe(3);
+    expect(sofaCardiovascular({ pam_mmhg: 85, noradrenalina: 0.5 })).toBe(4);
+    expect(sofaCardiovascular({ pam_mmhg: 85, dobutamina: 5 })).toBe(2);
   });
   it("dopamina nos três degraus", () => {
-    expect(sofaCardiovascular({ pam: 70, dopamina: 4 })).toBe(2);
-    expect(sofaCardiovascular({ pam: 70, dopamina: 10 })).toBe(3);
-    expect(sofaCardiovascular({ pam: 70, dopamina: 20 })).toBe(4);
+    expect(sofaCardiovascular({ pam_mmhg: 70, dopamina: 4 })).toBe(2);
+    expect(sofaCardiovascular({ pam_mmhg: 70, dopamina: 10 })).toBe(3);
+    expect(sofaCardiovascular({ pam_mmhg: 70, dopamina: 20 })).toBe(4);
   });
   it("sem PAM e sem droga devolve null", () => {
     expect(sofaCardiovascular({})).toBe(null);
@@ -125,7 +125,7 @@ describe("calcularSofa", () => {
     pao2: 80, fio2: 0.4, suporte_ventilatorio: true,   // 200 → 2
     plaquetas: 90,                                      // 2
     bilirrubina: 3,                                     // 2
-    pam: 60,                                            // 1
+    pam_mmhg: 60,                                            // 1
     glasgow: 11,                                        // 2
     creatinina: 2.5,                                    // 2
   };
@@ -167,7 +167,7 @@ describe("calcularSofa", () => {
 });
 
 describe("deltaSofa", () => {
-  const seis = { pao2: 80, fio2: 0.4, plaquetas: 200, bilirrubina: 1, pam: 80, glasgow: 15, creatinina: 1 };
+  const seis = { pao2: 80, fio2: 0.4, plaquetas: 200, bilirrubina: 1, pam_mmhg: 80, glasgow: 15, creatinina: 1 };
 
   it("compara dois dias completos e diz se piorou", () => {
     const ontem = calcularSofa(seis);
